@@ -1,0 +1,258 @@
+---
+title: "JSON Output & Scripting"
+description: "Use --format json with any command to get machine-readable output for scripting and automation."
+---
+
+Every PolyTerm command supports `--format json` to produce structured, machine-readable output. Combine this with tools like `jq`, shell scripts, or cron jobs to build automated alerting and data pipelines on top of Polymarket data.
+
+---
+
+## Basic usage
+
+Add `--format json` to any command to switch from the TUI/table display to JSON output:
+
+```bash
+polyterm monitor --format json --limit 10
+```
+
+Use `--once` alongside `--format json` to get a single snapshot instead of a continuously refreshing feed:
+
+```bash
+polyterm monitor --format json --limit 10 --once
+```
+
+<Note>
+  Without `--once`, commands like `monitor` loop and refresh continuously. Always add `--once` when piping to `jq` or storing output in a file.
+</Note>
+
+---
+
+## jq examples
+
+### Monitor: markets above a probability threshold
+
+```bash
+polyterm monitor --format json --limit 5 --once \
+  | jq '.markets[] | select(.probability > 0.8)'
+```
+
+### Arbitrage: opportunities above a profit threshold
+
+```bash
+polyterm arbitrage --format json \
+  | jq '.opportunities[] | select(.net_profit > 2)'
+```
+
+### Predictions: high-confidence signals only
+
+```bash
+polyterm predict --format json \
+  | jq '.predictions[] | select(.confidence > 0.7)'
+```
+
+### Wallets: smart money with high win rates
+
+```bash
+polyterm wallets --format json --type smart \
+  | jq '.wallets[] | select(.win_rate > 0.8)'
+```
+
+### Whales: full JSON dump
+
+```bash
+polyterm whales --format json
+```
+
+---
+
+## Output schemas
+
+### `polyterm monitor`
+
+```json
+{
+  "markets": [
+    {
+      "id": "12345",
+      "slug": "fed-rate-hike-2025",
+      "title": "Fed rate hike in 2025?",
+      "description": "",
+      "category": "economics",
+      "yes_price": 0.42,
+      "no_price": 0.58,
+      "probability": 42.0,
+      "volume_24h": 1441.97,
+      "liquidity": 38200.0,
+      "end_date": "2025-12-10T12:00:00Z",
+      "active": true,
+      "closed": false,
+      "resolution": null
+    }
+  ],
+  "timestamp": "2026-04-03T14:22:10.123456",
+  "success": true
+}
+```
+
+### `polyterm arbitrage`
+
+```json
+{
+  "opportunities": [
+    {
+      "type": "intra_market",
+      "market1_id": "abc123",
+      "market2_id": "abc123",
+      "market1_title": "Will X happen before June?",
+      "market2_title": "Will X happen before June?",
+      "market1_yes_price": 0.48,
+      "market1_no_price": 0.49,
+      "market2_yes_price": 0.48,
+      "market2_no_price": 0.49,
+      "spread": 0.03,
+      "spread_pct": 3.0,
+      "expected_profit_pct": 1.0,
+      "expected_profit_usd": 10.0,
+      "fees": 2.0,
+      "net_profit": 8.0,
+      "confidence": 0.92,
+      "timestamp": "2026-04-03T14:22:10.123456"
+    }
+  ],
+  "success": true
+}
+```
+
+### `polyterm wallets`
+
+```json
+{
+  "wallets": [
+    {
+      "address": "0xAbCd1234...",
+      "first_seen": "2025-01-15T08:30:00",
+      "total_trades": 142,
+      "total_volume": 284500.0,
+      "win_rate": 0.83,
+      "avg_position_size": 2003.52,
+      "tags": ["whale", "smart_money"],
+      "updated_at": "2026-04-03T14:20:00",
+      "total_wins": 118,
+      "total_losses": 24,
+      "largest_trade": 45000.0,
+      "favorite_markets": ["fed-rate-2025", "trump-2026"],
+      "risk_score": 12,
+      "is_whale": true,
+      "is_smart_money": true
+    }
+  ],
+  "success": true
+}
+```
+
+---
+
+## All commands with JSON output
+
+| Command | Example |
+|---------|---------|
+| `monitor` | `polyterm monitor --format json --once` |
+| `whales` | `polyterm whales --format json` |
+| `arbitrage` | `polyterm arbitrage --format json` |
+| `predict` | `polyterm predict --format json` |
+| `wallets` | `polyterm wallets --format json --type smart` |
+| `orderbook` | `polyterm orderbook <token_id> --format json` |
+| `risk` | `polyterm risk --format json` |
+| `alerts` | `polyterm alerts --format json` |
+| `crypto15m` | `polyterm crypto15m --format json --once` |
+| `quicktrade` | `polyterm quicktrade -m "bitcoin" --format json` |
+
+---
+
+## Shell scripting example
+
+The following script scans for arbitrage opportunities and sends a notification if any profitable ones are found:
+
+```bash
+#!/usr/bin/env bash
+
+MIN_PROFIT=5.0
+
+opportunities=$(polyterm arbitrage --format json \
+  | jq --argjson min "$MIN_PROFIT" \
+    '[.opportunities[] | select(.net_profit > $min)]')
+
+count=$(echo "$opportunities" | jq 'length')
+
+if [ "$count" -gt 0 ]; then
+  echo "Found $count arbitrage opportunities with net profit > \$$MIN_PROFIT:"
+  echo "$opportunities" | jq -r '.[] | "\(.market1_title) — net profit: $\(.net_profit | floor)"'
+else
+  echo "No qualifying opportunities found."
+fi
+```
+
+Save this as `arb-check.sh`, make it executable with `chmod +x arb-check.sh`, and run it from cron or a monitoring loop.
+
+---
+
+## Scheduled alerts with cron
+
+Run a scan every 5 minutes and append results to a log file:
+
+```bash
+# crontab -e
+*/5 * * * * polyterm arbitrage --format json --once >> ~/polyterm-arb.log 2>&1
+```
+
+Or filter before logging so the file only grows when opportunities exist:
+
+```bash
+*/5 * * * * polyterm arbitrage --format json --once \
+  | jq 'select(.opportunities | length > 0)' \
+  >> ~/polyterm-arb-hits.log
+```
+
+<Tip>
+  Use `jq -c` (compact output) when writing to log files to keep one JSON object per line, which makes it easier to process logs with tools like `grep` and `awk` later.
+</Tip>
+
+---
+
+## Exporting to a file
+
+```bash
+# Save current top markets to a JSON file
+polyterm monitor --format json --limit 50 --once > markets.json
+
+# Save as CSV using jq to flatten fields
+polyterm monitor --format json --limit 50 --once \
+  | jq -r '["title","probability","volume_24h"], (.markets[] | [.title, .probability, .volume_24h]) | @csv' \
+  > markets.csv
+```
+
+---
+
+## Error handling in scripts
+
+When a command fails, PolyTerm returns a JSON object with `"success": false` and an `"error"` field:
+
+```json
+{
+  "error": "No markets found. The API may be temporarily unavailable.",
+  "success": false
+}
+```
+
+Check for this in scripts:
+
+```bash
+result=$(polyterm monitor --format json --once)
+
+if echo "$result" | jq -e '.success == false' > /dev/null 2>&1; then
+  echo "Error: $(echo "$result" | jq -r '.error')"
+  exit 1
+fi
+
+echo "$result" | jq '.markets[]'
+```

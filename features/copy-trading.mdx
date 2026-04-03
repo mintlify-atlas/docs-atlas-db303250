@@ -1,0 +1,140 @@
+---
+title: "Copy Trading"
+description: "Follow successful wallets, track their trades, and get alerts when they take positions."
+keywords: ["copy trading", "follow wallet", "smart money", "wallet alerts", "rewards", "holding rewards"]
+---
+
+PolyTerm's copy trading feature lets you follow up to 10 wallets simultaneously and receive alerts whenever they place trades. This gives you a signal layer on top of your own research — you can see what smart money and whales are doing in real time.
+
+<Note>
+Following a wallet provides **signals and information only**. PolyTerm does not execute trades automatically or on your behalf. You decide what to do with the information.
+</Note>
+
+## Following wallets
+
+```bash
+# Open the interactive follow menu
+polyterm follow
+
+# Follow a specific wallet by address
+polyterm follow --add 0x1234...
+
+# List all wallets you're currently following
+polyterm follow --list
+
+# Unfollow a wallet
+polyterm follow --remove 0x1234...
+```
+
+You can follow up to **10 wallets** at a time. Attempting to add an 11th will return an error until you unfollow one.
+
+## Finding wallets to follow
+
+The best source for wallet addresses to follow is the wallets command:
+
+```bash
+# Wallets with >70% win rate — good candidates to follow
+polyterm wallets --type smart
+
+# High-volume wallets
+polyterm wallets --type whales
+```
+
+Once you find an address worth following, analyze it first before committing:
+
+```bash
+polyterm wallets --analyze <wallet_address>
+```
+
+This shows the wallet's full risk profile, win rate, trade history, and any insider risk factors before you start tracking it.
+
+## Viewing followed wallets
+
+`polyterm follow --list` displays a table of all your followed wallets with:
+
+- Shortened wallet address
+- Win rate (color-coded: green ≥70%, yellow ≥50%, red below 50%)
+- Total volume traded
+- Number of trades observed
+- Average position size
+
+## Getting alerts on followed wallet activity
+
+Alerts are triggered when PolyTerm detects activity from a wallet on your follow list during a monitoring session. To receive them:
+
+<Steps>
+  <Step title="Set up notification channels">
+    Configure Telegram or Discord in `~/.polyterm/config.toml` to receive alerts outside the terminal. See the notifications section in your PolyTerm config for setup details.
+  </Step>
+  <Step title="Run a monitoring session">
+    Active monitoring with `polyterm live-monitor` or `polyterm whales` is what captures live trade data and fires alerts for followed wallets.
+  </Step>
+  <Step title="Check your alerts">
+    View recent alerts filtered to copy-trading signals:
+    ```bash
+    polyterm alerts --type smart_money
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+Use `polyterm wallets --track <wallet_address>` in addition to following a wallet. Tracking adds the wallet to the monitoring system and enables richer alert generation with risk scoring.
+</Tip>
+
+---
+
+## Holding rewards estimator
+
+```bash
+polyterm rewards
+```
+
+Estimates your potential Polymarket holding rewards based on positions you're tracking locally.
+
+```bash
+# Estimate for your connected wallet
+polyterm rewards
+
+# Estimate for a specific wallet address
+polyterm rewards --wallet 0x123...
+
+# JSON output
+polyterm rewards --format json
+```
+
+### How holding rewards work
+
+Polymarket offers approximately **4% APY** on qualifying positions. To qualify, a position must:
+
+- Be priced between **$0.20 and $0.80** (20–80 cents)
+- Have been held for at least **24 hours**
+
+### What the estimator shows
+
+| Field | Description |
+|---|---|
+| Qualifying positions | Count of your open positions that meet the criteria |
+| Qualifying value | Total USD value of qualifying positions |
+| Daily estimate | Projected daily reward |
+| Weekly estimate | Projected weekly reward |
+| Monthly estimate | Projected monthly reward |
+| Yearly estimate | Projected annual reward |
+| APY | Effective annual percentage yield |
+
+Non-qualifying positions (outside the 20–80 cent range or held less than 24 hours) are counted separately so you can see exactly which positions are earning rewards.
+
+<Note>
+The rewards estimator uses locally tracked positions from `~/.polyterm/data.db`. Add positions with `polyterm position --add` to get a more complete estimate.
+</Note>
+
+---
+
+## How copy trading integrates with alerts
+
+When a followed wallet places a trade during a live monitoring session, PolyTerm generates an alert that surfaces in:
+
+- **Terminal**: `polyterm alerts` with `--type smart_money` filter
+- **Telegram** (if configured): push notification with trade details
+- **Discord** (if configured): webhook message to your server
+
+This means you can monitor smart money activity passively while running other work — PolyTerm watches and notifies you when something happens, and you decide whether to act on it.

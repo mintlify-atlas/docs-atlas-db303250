@@ -1,0 +1,167 @@
+---
+title: "Notifications"
+description: "Set up Telegram, Discord, and system notifications for market alerts."
+---
+
+PolyTerm supports four notification channels: Telegram, Discord, system (desktop), and sound. You can enable any combination — all channels receive the same alerts simultaneously.
+
+## Notification channels
+
+| Channel | Default | Use case |
+|---------|---------|----------|
+| Telegram | Disabled | Push notifications to your phone or desktop via bot |
+| Discord | Disabled | Rich embeds posted to a Discord channel |
+| System | **Enabled** | Native desktop popups (macOS, Linux, Windows) |
+| Sound | **Enabled** | Audible alert tones for critical events |
+
+<Note>
+  System and sound notifications are enabled by default. Telegram and Discord require setup before they send anything.
+</Note>
+
+## Setting up Telegram
+
+<Steps>
+  <Step title="Create a bot">
+    Open Telegram and message [@BotFather](https://t.me/botfather). Send `/newbot` and follow the prompts. BotFather gives you a **bot token** that looks like `123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ`.
+  </Step>
+  <Step title="Get your chat ID">
+    Message [@userinfobot](https://t.me/userinfobot) on Telegram. It replies with your numeric **chat ID**.
+  </Step>
+  <Step title="Configure PolyTerm">
+    <CodeGroup>
+
+    ```bash Enable and configure
+    polyterm config --set notifications.telegram.enabled true
+    polyterm config --set notifications.telegram.bot_token "YOUR_BOT_TOKEN"
+    polyterm config --set notifications.telegram.chat_id "YOUR_CHAT_ID"
+    ```
+
+    ```toml config.toml equivalent
+    [notifications.telegram]
+    enabled = true
+    bot_token = "YOUR_BOT_TOKEN"
+    chat_id = "YOUR_CHAT_ID"
+    ```
+
+    </CodeGroup>
+  </Step>
+  <Step title="Test the connection">
+    ```bash
+    polyterm alerts --test-telegram
+    ```
+    You should receive a test message in your Telegram chat within a few seconds.
+  </Step>
+</Steps>
+
+<Tip>
+  You can receive notifications in a group chat by adding your bot to the group and using the group's chat ID instead of your personal one.
+</Tip>
+
+## Setting up Discord
+
+<Steps>
+  <Step title="Create a webhook">
+    In your Discord server, go to **Server Settings → Integrations → Webhooks** and click **New Webhook**. Choose the channel where alerts should be posted, then copy the **Webhook URL**.
+  </Step>
+  <Step title="Configure PolyTerm">
+    <CodeGroup>
+
+    ```bash Enable and configure
+    polyterm config --set notifications.discord.enabled true
+    polyterm config --set notifications.discord.webhook_url "YOUR_WEBHOOK_URL"
+    ```
+
+    ```toml config.toml equivalent
+    [notifications.discord]
+    enabled = true
+    webhook_url = "YOUR_WEBHOOK_URL"
+    ```
+
+    </CodeGroup>
+  </Step>
+  <Step title="Test the connection">
+    ```bash
+    polyterm alerts --test-discord
+    ```
+    A test embed should appear in your Discord channel immediately.
+  </Step>
+</Steps>
+
+Discord alerts are sent as rich embeds with color-coded severity:
+
+- **Blue** — informational alerts
+- **Orange** — warning-level alerts (e.g., large whale trades)
+- **Red** — critical alerts (e.g., potential insider activity)
+
+## System notifications
+
+System (desktop) notifications are enabled by default and require no setup. They use the `plyer` library to trigger native OS popups:
+
+- **macOS** — `osascript` notification banner
+- **Linux** — `notify-send`
+- **Windows** — PowerShell toast notification
+
+To disable system notifications:
+
+```bash
+polyterm config --set notifications.system.enabled false
+```
+
+## Sound notifications
+
+Sound alerts are enabled by default. PolyTerm plays system sounds appropriate to the alert level:
+
+- **macOS** — uses built-in system sounds (Pop, Ping, Basso)
+- **Linux** — uses PulseAudio (`paplay`) with freedesktop sounds
+- **All platforms** — falls back to a terminal bell for critical alerts
+
+To disable sound:
+
+```bash
+polyterm config --set notifications.sound_file.enabled false
+```
+
+You can point PolyTerm at a custom sound file by setting the `sound_file` path in your config:
+
+```toml
+[notifications.sound]
+enabled = true
+file = "/path/to/your/alert.wav"
+```
+
+## Testing notifications
+
+```bash
+# Test Telegram
+polyterm alerts --test-telegram
+
+# Test Discord
+polyterm alerts --test-discord
+```
+
+Both commands send a test message to confirm your credentials and webhook are working. Check your configured channel for the test message after running each command.
+
+## Managing alerts
+
+Once notifications are configured, use `polyterm alerts` to view and manage your alert history.
+
+```bash
+# View the 20 most recent alerts
+polyterm alerts --limit 20
+
+# Show only unread alerts
+polyterm alerts --unread
+
+# Filter by alert type
+polyterm alerts --type whale
+polyterm alerts --type insider
+polyterm alerts --type arbitrage
+polyterm alerts --type smart_money
+
+# Acknowledge an alert by ID
+polyterm alerts --ack <alert_id>
+```
+
+<Note>
+  Alert history is stored locally in `~/.polyterm/data.db` and accumulates over time. Use `--unread` to focus on alerts you haven't acknowledged yet.
+</Note>

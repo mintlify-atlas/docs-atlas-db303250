@@ -1,0 +1,109 @@
+---
+title: "polyterm predict"
+description: "Generate signal-based predictions for active Polymarket markets."
+---
+
+## Overview
+
+`polyterm predict` runs a multi-factor analysis engine across active markets and outputs directional predictions with confidence scores. Each prediction is built from up to six independent signals:
+
+1. **Momentum** — Short-term vs. long-term price trend analysis.
+2. **Volume** — Volume acceleration and unusual activity relative to historical norms.
+3. **Whale** — Net direction of large-wallet trade flow.
+4. **Smart money** — Trade direction from wallets with a historical win rate above 70%.
+5. **Technical (RSI)** — Relative Strength Index calculated from recent price history.
+6. **Time to resolution** — Proximity to the market end date as a signal factor.
+
+Signals are weighted and combined into an overall direction (`bullish`, `bearish`, or `neutral`) and a probability change estimate for the specified horizon.
+
+<Note>
+  This command is fully algorithmic. It does not use any AI or large language model. All signals are computed from Polymarket price, volume, and wallet data.
+</Note>
+
+## Usage
+
+```bash
+polyterm predict [flags]
+```
+
+## Flags
+
+<ParamField path="--market" type="string">
+  A specific market ID to analyze. When provided, only that market is evaluated. If the ID is not found, PolyTerm will attempt to search by title or slug.
+</ParamField>
+
+<ParamField path="--limit" type="number" default="10">
+  Number of top markets (by volume) to analyze when no specific `--market` is given.
+</ParamField>
+
+<ParamField path="--horizon" type="number" default="24">
+  Prediction time horizon in hours. Shorter horizons weight momentum signals more heavily; longer horizons weight smart money and time-to-resolution signals.
+</ParamField>
+
+<ParamField path="--min-confidence" type="number" default="0.5">
+  Minimum confidence threshold (0.0–1.0) for including a prediction in the output. Markets with insufficient signal data or conflicting signals will fall below this threshold.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepts `table` (default) or `json`.
+</ParamField>
+
+## Examples
+
+Show predictions for the top 10 markets over a 24-hour horizon:
+
+```bash
+polyterm predict
+```
+
+Predict a specific market by ID:
+
+```bash
+polyterm predict --market 0x1234abcd...
+```
+
+Show only high-confidence predictions (70% or above):
+
+```bash
+polyterm predict --min-confidence 0.7
+```
+
+Use a 48-hour horizon to capture longer-term signals:
+
+```bash
+polyterm predict --horizon 48
+```
+
+Analyze 20 markets and output results as JSON:
+
+```bash
+polyterm predict --limit 20 --format json
+```
+
+Pipe JSON output to filter for bullish predictions above 60% confidence:
+
+```bash
+polyterm predict --format json | jq '.predictions[] | select(.direction == "bullish" and .confidence > 0.6)'
+```
+
+## Output
+
+In table mode, each row shows:
+
+| Column | Description |
+|--------|-------------|
+| Market | Truncated market title |
+| Direction | `+` (bullish), `-` (bearish), or `~` (neutral) |
+| Expected | Predicted probability change over the horizon (e.g., `+3.2%`) |
+| Confidence | Signal confidence score as a percentage |
+| Signals | Count of bullish, bearish, and neutral signals contributing to the prediction |
+
+Below the table, PolyTerm shows a detailed breakdown of the top-ranked prediction, including each individual signal's direction, strength, and description.
+
+If you have prior predictions stored in the local database, a historical accuracy summary is displayed at the bottom.
+
+In `--format json` mode, each prediction object includes `market_id`, `market_title`, `direction`, `probability_change`, `confidence`, `horizon_hours`, `signal_summary`, and a `signals` array with per-signal detail.
+
+<Tip>
+  Combine `--min-confidence 0.7` with `--horizon 24` to surface only the clearest short-term opportunities. Markets with fewer than five recent price snapshots may not generate a momentum signal.
+</Tip>

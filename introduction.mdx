@@ -1,0 +1,82 @@
+---
+title: "PolyTerm"
+description: "Polymarket analytics and monitoring in your terminal — whale tracking, arbitrage scanning, real-time order books, and signal-based predictions."
+---
+
+PolyTerm is a terminal-based intelligence layer for [Polymarket](https://polymarket.com) prediction markets. It gives traders, researchers, and power users a full analytics suite directly from the command line — no browser required.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Install PolyTerm and start monitoring markets in under two minutes.
+  </Card>
+  <Card title="TUI Guide" icon="terminal" href="/tui-guide">
+    Navigate the interactive terminal interface with 73+ screens.
+  </Card>
+  <Card title="Analytics & Intelligence" icon="chart-line" href="/features/market-monitoring">
+    Whale tracking, arbitrage scanning, signal-based predictions, and more.
+  </Card>
+  <Card title="Command Reference" icon="code" href="/commands/monitor">
+    Full reference for all 80+ CLI commands with flags and examples.
+  </Card>
+</CardGroup>
+
+## What PolyTerm does
+
+PolyTerm is an analytics and intelligence layer — not just an API wrapper. It connects to Polymarket's Gamma, CLOB, and Data APIs to surface information that requires significant processing to extract manually.
+
+<CardGroup cols={2}>
+  <Card title="Whale & Insider Tracking" icon="fish" href="/features/whale-tracking">
+    Detect high-volume traders and score potential insider activity.
+  </Card>
+  <Card title="Arbitrage Scanner" icon="arrows-rotate" href="/features/arbitrage">
+    Find intra-market, correlated, and cross-platform (Kalshi) arbitrage.
+  </Card>
+  <Card title="Signal-based Predictions" icon="brain" href="/features/predictions">
+    Multi-factor predictions using momentum, RSI, volume, and whale signals.
+  </Card>
+  <Card title="Live Order Book" icon="book-open" href="/features/order-book">
+    Real-time WebSocket-fed depth charts with slippage calculations.
+  </Card>
+  <Card title="Risk Assessment" icon="shield" href="/features/risk-assessment">
+    A–F market risk grades based on liquidity, spread, volume quality, and more.
+  </Card>
+  <Card title="Wallet Intelligence" icon="wallet" href="/features/wallet-tracking">
+    Smart money tracking, wallet cluster detection, and copy trading.
+  </Card>
+</CardGroup>
+
+## Key capabilities
+
+- **80+ CLI commands** — every feature accessible directly from the shell with `--format json` output for scripting
+- **73+ TUI screens** — a full interactive terminal interface launched with `polyterm`
+- **Stateful local database** — SQLite-backed bookmarks, alerts, trade journal, price alerts, and market history that accumulates value over time
+- **Zero custody risk** — PolyTerm never touches private keys; wallet features are view-only
+- **Multi-channel notifications** — Telegram, Discord, system alerts, and sound notifications
+- **975 tests** — across API, core logic, CLI, TUI, and database layers
+
+## Get started
+
+<Steps>
+  <Step title="Install PolyTerm">
+    ```bash
+    pipx install polyterm
+    ```
+  </Step>
+  <Step title="Launch the TUI">
+    ```bash
+    polyterm
+    ```
+    First-time users are guided through an interactive tutorial covering prediction market basics, whale tracking, and arbitrage detection.
+  </Step>
+  <Step title="Or run any command directly">
+    ```bash
+    polyterm monitor --limit 20
+    polyterm whales --hours 24
+    polyterm arbitrage --min-spread 0.025
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  PolyTerm is 100% free and open source. There are no paid features, no subscriptions, and no gated functionality.
+</Note>

@@ -1,0 +1,120 @@
+---
+title: "polyterm search"
+description: "Search and filter Polymarket markets by keyword, category, volume, price, and more."
+---
+
+## Overview
+
+`polyterm search` finds active Polymarket markets matching your criteria. You can filter by keyword, category, volume, liquidity, YES price range, and time to resolution. Results are sorted and limited before display, making it easy to identify the markets you want to trade, analyze, or bookmark.
+
+## Usage
+
+```bash
+polyterm search [query] [flags]
+```
+
+`query` is an optional positional argument. When provided, PolyTerm performs a keyword search. When omitted, it fetches all active markets and applies your filters.
+
+## Flags
+
+<ParamField path="query" type="string">
+  Optional keyword to search market titles (e.g., `"bitcoin"`, `"election"`).
+</ParamField>
+
+<ParamField path="--category" type="string">
+  Filter results to a specific category. Common values: `politics`, `crypto`, `sports`, `science`, `business`, `culture`.
+</ParamField>
+
+<ParamField path="--min-volume" type="number">
+  Minimum total trading volume in USD. Markets with volume below this threshold are excluded.
+</ParamField>
+
+<ParamField path="--max-volume" type="number">
+  Maximum total trading volume in USD.
+</ParamField>
+
+<ParamField path="--min-liquidity" type="number">
+  Minimum liquidity in USD.
+</ParamField>
+
+<ParamField path="--min-price" type="number">
+  Minimum YES price as a percentage (0–100). For example, `60` excludes markets with a YES price below 60%.
+</ParamField>
+
+<ParamField path="--max-price" type="number">
+  Maximum YES price as a percentage (0–100).
+</ParamField>
+
+<ParamField path="--ending-soon" type="number">
+  Show only markets closing within N days.
+</ParamField>
+
+<ParamField path="--sort" type="string" default="volume">
+  Sort order. Accepted values: `volume`, `liquidity`, `price`, `recent`.
+
+  - `volume` — highest total volume first
+  - `liquidity` — highest liquidity first
+  - `price` — highest YES price first
+  - `recent` — soonest-closing markets first
+</ParamField>
+
+<ParamField path="--limit" type="number" default="20">
+  Maximum number of results to display.
+</ParamField>
+
+<ParamField path="--interactive" type="boolean" default="false">
+  Launch guided prompts to build your filter set interactively.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepted values: `table`, `json`.
+</ParamField>
+
+## Examples
+
+**Search by keyword:**
+
+```bash
+polyterm search "bitcoin"
+```
+
+**Filter to crypto markets with at least $100,000 in volume:**
+
+```bash
+polyterm search --category crypto --min-volume 100000
+```
+
+**Find markets with YES price between 60% and 80%:**
+
+```bash
+polyterm search --min-price 60 --max-price 80
+```
+
+**Find markets closing within 7 days, sorted by soonest first:**
+
+```bash
+polyterm search --ending-soon 7 --sort recent
+```
+
+**Top 5 most liquid markets, output as JSON:**
+
+```bash
+polyterm search --sort liquidity --limit 5 --format json
+```
+
+**Build a search interactively:**
+
+```bash
+polyterm search -i
+```
+
+## Output
+
+Results are displayed in a table with market title, YES price (color-coded), total volume, liquidity, and days until resolution. Prices above 80% or below 20% appear in green; 60–80% or 20–40% in yellow; near 50% in cyan.
+
+After the table, PolyTerm shows quick-action hints for following up:
+
+```bash
+polyterm stats -m "<market>"   # Detailed technical stats
+polyterm chart -m "<market>"   # ASCII price chart
+```

@@ -1,0 +1,343 @@
+---
+title: "API Reference"
+description: "Polymarket API endpoints used by PolyTerm and how to work with them directly."
+---
+
+PolyTerm connects to three Polymarket APIs and one WebSocket endpoint to fetch live market data, order books, and wallet activity. No API key is required for read-only access.
+
+## APIs overview
+
+<Columns cols={3}>
+  <Card title="Gamma Markets API" icon="database">
+    Primary source for live markets and volume data.
+    `https://gamma-api.polymarket.com`
+  </Card>
+  <Card title="CLOB API" icon="book-open">
+    Order book data, price history, and real-time WebSocket feeds.
+    `https://clob.polymarket.com`
+  </Card>
+  <Card title="Data API" icon="wallet">
+    Wallet positions, trade history, and P&L data.
+    `https://data-api.polymarket.com`
+  </Card>
+</Columns>
+
+<Note>
+  All three APIs support read-only access without authentication. An optional API key can be configured for higher rate limits (see [Authentication](#authentication) below).
+</Note>
+
+---
+
+## Gamma Markets API
+
+**Base URL:** `https://gamma-api.polymarket.com`
+
+The Gamma API is PolyTerm's primary data source. The `/events` endpoint returns active markets with accurate volume data.
+
+### Key endpoint: `/events`
+
+```
+GET https://gamma-api.polymarket.com/events?active=true&closed=false
+```
+
+**Query parameters:**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `active` | boolean | Filter for active markets. Set to `true` for live data. |
+| `closed` | boolean | Filter out closed markets. Set to `false` for live data. |
+| `limit` | integer | Maximum number of results. |
+| `offset` | integer | Pagination offset. |
+| `tag` | string | Filter by category tag (e.g. `politics`, `crypto`, `sports`). |
+| `order` | string | Sort field (e.g. `volume24hr`). |
+| `ascending` | boolean | Sort order. |
+
+### Response schema
+
+<ResponseField name="id" type="string" required>
+  Unique market identifier.
+</ResponseField>
+
+<ResponseField name="question" type="string" required>
+  The market question (e.g. `"Will the Fed raise rates in 2025?"`).
+</ResponseField>
+
+<ResponseField name="endDate" type="string" required>
+  Market resolution date in ISO 8601 format (e.g. `"2025-12-10T12:00:00Z"`).
+</ResponseField>
+
+<ResponseField name="volume" type="number">
+  Total all-time trading volume in USD.
+</ResponseField>
+
+<ResponseField name="volume24hr" type="number">
+  24-hour trading volume in USD.
+</ResponseField>
+
+<ResponseField name="active" type="boolean">
+  Whether the market is currently active and accepting trades.
+</ResponseField>
+
+<ResponseField name="closed" type="boolean">
+  Whether the market has closed (stopped trading).
+</ResponseField>
+
+<ResponseField name="outcomes" type="string">
+  JSON-encoded array of outcome labels (e.g. `"[\"Yes\", \"No\"]"`).
+</ResponseField>
+
+<ResponseField name="outcomePrices" type="string">
+  JSON-encoded array of current outcome prices, one per outcome (e.g. `"[\"0.42\", \"0.58\"]"`). Prices sum to approximately 1.0.
+</ResponseField>
+
+<ResponseField name="slug" type="string">
+  URL-safe market identifier used in Polymarket links.
+</ResponseField>
+
+<ResponseField name="resolvedBy" type="string">
+  The resolution authority (e.g. UMA oracle) if the market has been resolved.
+</ResponseField>
+
+### Example response
+
+```json
+[
+  {
+    "id": "12345",
+    "question": "Fed rate hike in 2025?",
+    "endDate": "2025-12-10T12:00:00Z",
+    "volume": 622645.28,
+    "volume24hr": 1441.97,
+    "active": true,
+    "closed": false,
+    "outcomes": "[\"Yes\", \"No\"]",
+    "outcomePrices": "[\"0.42\", \"0.58\"]"
+  }
+]
+```
+
+---
+
+## CLOB API
+
+**REST base URL:** `https://clob.polymarket.com`  
+**WebSocket URL:** `wss://ws-live-data.polymarket.com`  
+**Order book WebSocket:** `wss://ws-subscriptions-clob.polymarket.com/ws/market`
+
+The CLOB (Central Limit Order Book) API provides order book depth, price history, and real-time trade feeds.
+
+### REST endpoints
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /book?token_id={id}` | Order book bids and asks for a market token |
+| `GET /prices-history?market={id}&interval={interval}` | Historical price data |
+| `GET /sampling-markets` | Active markets (fallback when Gamma is unavailable; no volume data) |
+| `GET /ticker/{market_id}` | Last price and volume ticker |
+| `GET /trades/{market_id}` | Recent trades for a market |
+| `GET /depth/{market_id}` | Market depth statistics |
+
+### WebSocket: trade feed
+
+Subscribe to live trades for any market:
+
+```json
+{
+  "action": "subscribe",
+  "subscriptions": [
+    {
+      "topic": "activity",
+      "type": "trades"
+    }
+  ]
+}
+```
+
+### WebSocket: order book feed
+
+Subscribe to real-time order book updates:
+
+```json
+{
+  "assets_ids": ["token_id_1", "token_id_2"],
+  "type": "market",
+  "custom_feature_enabled": true
+}
+```
+
+Setting `custom_feature_enabled: true` enables `market_resolved` events, which fire instantly when a market settles.
+
+**Message types received:**
+- `book` — full or partial order book update
+- `last_trade_price` — latest trade price
+- `price_change` — market price movement
+- `market_resolved` — instant settlement notification with outcome and winning price
+
+---
+
+## Data API
+
+**Base URL:** `https://data-api.polymarket.com`
+
+The Data API provides wallet-level data — positions, trade history, and P&L. It replaced the deprecated Polymarket Subgraph (which was removed by The Graph).
+
+### Endpoints
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /positions?user={address}` | Open and closed positions for a wallet |
+| `GET /activity?user={address}` | Wallet activity feed |
+| `GET /trades?user={address}` | Trade history for a wallet |
+
+**Common query parameters:**
+
+| Parameter | Description |
+|-----------|-------------|
+| `user` | Wallet address (required) |
+| `limit` | Maximum results (default 100) |
+| `offset` | Pagination offset |
+| `sortBy` | Sort field: `CURRENT_VALUE`, `PNL` |
+| `market` | Filter trades by market ID |
+
+---
+
+## Authentication
+
+No API key is required for read-only access to any Polymarket API.
+
+If you have an optional API key, configure it to enable higher rate limits:
+
+```bash
+polyterm config --set api.gamma_api_key "your-api-key-here"
+```
+
+This sets the `Authorization: Bearer <key>` header on Gamma API requests.
+
+---
+
+## Rate limiting
+
+PolyTerm includes a built-in rate limiter that enforces 60 requests per minute to the Gamma API.
+
+When you run multiple PolyTerm processes simultaneously (e.g. `monitor` and `whales` in separate terminals), the `SharedRateLimiter` coordinates across all processes using a file lock at `~/.polyterm/gamma_rate.lock`. This prevents the combined request rate from exceeding 60 req/min.
+
+- On Linux and macOS, cross-process coordination uses `fcntl` file locking.
+- On Windows or when file permissions prevent locking, each process enforces its own per-process limit.
+- Stale locks from crashed processes are automatically cleaned up after 120 seconds.
+
+If you hit rate limits, increase the refresh interval:
+
+```bash
+polyterm monitor --refresh 10   # 10-second refresh instead of 2-second default
+```
+
+---
+
+## Retry logic
+
+All three API clients (Gamma, CLOB, Data) use the same retry pattern:
+
+- **3 attempts** with exponential backoff
+- **15-second timeout** per request
+- **429 (rate limit):** respects `Retry-After` header; falls back to exponential backoff (`2^attempt * 2` seconds, max 30s) if the header is absent or non-numeric
+- **5xx errors:** retries with `2^attempt` second delay
+- **Timeouts and connection errors:** retries with `2^attempt` second delay
+
+After 3 failed attempts, an exception is raised and PolyTerm falls back to the next data source (e.g. CLOB `/sampling-markets` when Gamma fails).
+
+---
+
+## Data validation
+
+PolyTerm validates API responses before displaying or storing data.
+
+**Freshness checks:**
+- Rejects markets where `endDate` is more than 24 hours in the past
+- For perpetual/open-ended markets without `endDate`, uses the `active` flag as a fallback
+- Always filters out markets where `closed: true`
+
+**Volume validation:**
+- Filters markets with `volume < 0.01` and `volume24hr < 0.01` (configurable)
+- `require_volume_data` defaults to `true`
+
+**Fallback system:**
+1. Primary: Gamma `/events` (has volume)
+2. Fallback: CLOB `/sampling-markets` (no volume, but always current)
+
+Configure validation thresholds:
+
+```bash
+polyterm config --set data_validation.max_market_age_hours 48
+polyterm config --set data_validation.min_volume_threshold 1.0
+polyterm config --set data_validation.require_volume_data true
+```
+
+---
+
+## Using the API clients directly
+
+You can use PolyTerm's API clients in your own Python scripts without going through the CLI.
+
+### GammaClient
+
+```python
+from polyterm.api.gamma import GammaClient
+
+gamma = GammaClient()
+markets = gamma.get_markets(limit=5, active=True, closed=False)
+
+for market in markets:
+    print(f"{market.get('question')}")
+    print(f"  End date:    {market.get('endDate')}")
+    print(f"  24hr volume: ${market.get('volume24hr', 0):,.2f}")
+    print()
+```
+
+### APIAggregator (recommended)
+
+The `APIAggregator` handles fallback automatically:
+
+```python
+from polyterm.api.gamma import GammaClient
+from polyterm.api.clob import CLOBClient
+from polyterm.api.aggregator import APIAggregator
+
+gamma = GammaClient()
+clob = CLOBClient()
+aggregator = APIAggregator(gamma, clob)
+
+# Returns Gamma data; falls back to CLOB if Gamma is unavailable
+markets = aggregator.get_live_markets(limit=20, require_volume=True)
+
+# Top markets by 24hr volume
+top = aggregator.get_top_markets_by_volume(limit=10, min_volume=1000)
+```
+
+### DataAPIClient
+
+```python
+from polyterm.api.data_api import DataAPIClient
+
+client = DataAPIClient()
+positions = client.get_positions("0xYourWalletAddress", limit=50)
+trades = client.get_trades("0xYourWalletAddress", limit=100)
+pnl = client.get_profit_summary("0xYourWalletAddress")
+```
+
+<Tip>
+  Always call `.close()` on clients when you're done to release HTTP sessions, or use them as context managers in production scripts.
+</Tip>
+
+---
+
+## API status
+
+Check Polymarket's API status at [status.polymarket.com](https://status.polymarket.com).
+
+Verify live data is flowing correctly:
+
+```bash
+polyterm monitor --limit 5
+```
+
+You should see current markets with real volume numbers and end dates in the future. If you see markets from 2020–2024 or all-zero volumes, see [Troubleshooting](/troubleshooting).

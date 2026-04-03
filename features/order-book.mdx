@@ -1,0 +1,152 @@
+---
+title: "Order Book Analysis"
+description: "Analyze market depth, slippage, large orders, and real-time WebSocket-fed order book updates."
+---
+
+The order book command fetches bid and ask data from Polymarket's CLOB API and runs a suite of analyses: spread and depth metrics, support/resistance identification, iceberg detection, and slippage estimation. A live mode streams real-time updates via WebSocket.
+
+## Commands
+
+### Basic analysis
+
+```bash
+polyterm orderbook <market_token_id>
+```
+
+Fetches the order book via REST and prints:
+
+- Best bid and ask
+- Mid price and spread (absolute and percentage)
+- Bid/ask depth in shares
+- Liquidity imbalance
+- Support and resistance price levels
+- Any large orders detected
+- Warnings (wide spread, imbalance, large orders)
+
+### ASCII depth chart
+
+```bash
+polyterm orderbook <market_token_id> --chart
+```
+
+Renders a side-by-side depth chart using `#` characters. Bids accumulate right-to-left; asks left-to-right. The footer shows best bid/ask, spread, and total depth.
+
+### Slippage calculation
+
+```bash
+polyterm orderbook <market_token_id> --slippage 10000 --side buy
+```
+
+Walks the order book to estimate the average fill price for a 10,000-share buy order, then calculates:
+
+- Best (top of book) price
+- Average executed price
+- Slippage in dollars and percentage
+- Total cost
+- Number of price levels consumed
+
+`--side` accepts `buy` or `sell`.
+
+### Full analysis with depth
+
+```bash
+polyterm orderbook <market_token_id> --depth 50 --chart
+```
+
+Fetches 50 levels of depth (default is 20) and renders the full chart.
+
+### Live WebSocket mode
+
+```bash
+polyterm orderbook <market_token_id> --live
+```
+
+Connects to the CLOB WebSocket and streams book updates in place. The display shows a live bid/ask table, top-of-book summary, and a message counter.
+
+```bash
+# Custom refresh rate (0.5 seconds)
+polyterm orderbook <market_token_id> --live --refresh 0.5
+```
+
+#### Keyboard controls in live mode
+
+| Key | Action |
+|-----|--------|
+| `P` | Pause / resume updates |
+| `D` | Cycle depth display (10 → 20 → 50 levels) |
+| `Q` | Quit |
+
+<Note>
+If the WebSocket connection cannot be established within 10 seconds, PolyTerm falls back to polling via REST automatically.
+</Note>
+
+## What you get
+
+| Output | Description |
+|--------|-------------|
+| Best bid/ask | Top prices on each side |
+| Spread | Absolute and percentage difference |
+| Mid price | Average of best bid and best ask |
+| Bid/ask depth | Total shares on each side |
+| Imbalance | −1 (all asks) to +1 (all bids) |
+| Support levels | Bid clusters 3× average size or more |
+| Resistance levels | Ask clusters 3× average size or more |
+| Large orders | Individual levels with ≥$10k notional |
+| Iceberg detection | Repeated size patterns across price levels |
+| Liquidity warnings | Triggered when imbalance >50% or spread >5% |
+
+## Instant settlement detection
+
+In live mode, PolyTerm listens for `market_resolved` WebSocket events. When a settlement occurs, the resolution outcome (YES or NO) and winning price are displayed immediately in the live order book panel — no polling required.
+
+## JSON output
+
+```bash
+polyterm orderbook <market_token_id> --format json
+```
+
+Example output:
+
+```json
+{
+  "success": true,
+  "timestamp": "2026-04-03T12:00:00",
+  "analysis": {
+    "market_id": "0xabc123",
+    "best_bid": 0.6100,
+    "best_ask": 0.6200,
+    "spread": 0.0100,
+    "spread_pct": 1.63,
+    "mid_price": 0.6150,
+    "bid_depth": 42000,
+    "ask_depth": 38500,
+    "imbalance": 0.04,
+    "support_levels": [0.59, 0.57],
+    "resistance_levels": [0.64, 0.67],
+    "warnings": []
+  }
+}
+```
+
+For live mode JSON (single snapshot on connect):
+
+```bash
+polyterm orderbook <market_token_id> --live --format json
+```
+
+<Tip>
+Use slippage analysis before any large trade. A market may show a tight spread at the top of the book but have significant depth dropoff — meaning even a modest order size can move your average fill price materially.
+</Tip>
+
+<Warning>
+Order book data reflects the state at fetch time. Fast-moving markets can shift significantly between your analysis and order execution.
+</Warning>
+
+<CardGroup cols={2}>
+  <Card title="Arbitrage Scanner" icon="arrows-left-right" href="/features/arbitrage">
+    The arb scanner uses live order book feeds for lower-latency spread detection.
+  </Card>
+  <Card title="Market Monitoring" icon="activity" href="/features/market-monitoring">
+    Monitor probability and volume before drilling into the order book.
+  </Card>
+</CardGroup>

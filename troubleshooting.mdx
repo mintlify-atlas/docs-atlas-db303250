@@ -1,0 +1,258 @@
+---
+title: "Troubleshooting"
+description: "Common issues and solutions when running PolyTerm."
+---
+
+## Common issues
+
+<AccordionGroup>
+  <Accordion title="TUI not launching">
+    If running `polyterm` produces no output or an error, check that the package is installed correctly:
+
+    ```bash
+    pip show polyterm
+    ```
+
+    If PolyTerm is installed via `pipx`, upgrade it:
+
+    ```bash
+    pipx upgrade polyterm
+    ```
+
+    If installed via `pip` in a virtualenv, make sure the virtualenv is activated before running `polyterm`. If the command is not found, use the module invocation directly:
+
+    ```bash
+    python -m polyterm.cli.main
+    ```
+
+    See also: [Command not found: polyterm](#command-not-found-polyterm).
+  </Accordion>
+
+  <Accordion title="No markets found">
+    If PolyTerm reports no markets, the Gamma API may be temporarily unavailable.
+
+    **Steps to diagnose:**
+
+    1. Check API status at [status.polymarket.com](https://status.polymarket.com).
+    2. Try relaxing your filters:
+       ```bash
+       polyterm config --set data_validation.min_volume_threshold 0.001
+       polyterm config --set data_validation.require_volume_data false
+       ```
+    3. Verify you can reach the API directly:
+       ```bash
+       curl "https://gamma-api.polymarket.com/events?active=true&closed=false&limit=5"
+       ```
+
+    PolyTerm automatically falls back to the CLOB `/sampling-markets` endpoint when Gamma is unavailable. If both fail, check your network connection.
+  </Accordion>
+
+  <Accordion title="All volume showing $0">
+    Volume data comes from the Gamma `/events` endpoint. If all markets show `$0.00`:
+
+    1. Ensure `require_volume_data` is enabled:
+       ```bash
+       polyterm config --set data_validation.require_volume_data true
+       ```
+    2. Verify your network can reach `https://gamma-api.polymarket.com`.
+    3. If PolyTerm is falling back to CLOB `/sampling-markets` (because Gamma is down), that endpoint does not include volume data. Wait for Gamma to recover or check [status.polymarket.com](https://status.polymarket.com).
+  </Accordion>
+
+  <Accordion title="Getting old markets from 2020–2024">
+    Old markets appear when PolyTerm is querying the wrong endpoint. The correct endpoint is `/events`, not `/markets`.
+
+    1. Check your config:
+       ```bash
+       polyterm config --get api.gamma_markets_endpoint
+       ```
+       The value should be `/events`. If it is not, reset it:
+       ```bash
+       polyterm config --set api.gamma_markets_endpoint "/events"
+       ```
+
+    2. Verify the endpoint returns current data:
+       ```bash
+       curl "https://gamma-api.polymarket.com/events?active=true&closed=false&limit=3"
+       ```
+       You should see markets with `endDate` values in the future, not 2020–2024.
+
+    3. If the issue persists, check that `data_validation.reject_closed_markets` is `true` and `data_validation.max_market_age_hours` is set to a reasonable value (default: 24).
+  </Accordion>
+
+  <Accordion title="API rate limiting errors">
+    PolyTerm includes a built-in rate limiter capped at 60 requests per minute to the Gamma API. When multiple PolyTerm processes run simultaneously, the `SharedRateLimiter` coordinates across all of them.
+
+    If you see rate limiting errors despite the built-in limiter:
+
+    1. Increase the refresh interval so fewer requests are made per minute:
+       ```bash
+       polyterm monitor --refresh 10   # 10-second refresh
+       ```
+    2. Reduce the number of markets you're monitoring:
+       ```bash
+       polyterm monitor --limit 10
+       ```
+    3. If you have a Polymarket API key, configure it to get a higher quota:
+       ```bash
+       polyterm config --set api.gamma_api_key "your-key"
+       ```
+
+    PolyTerm automatically handles `429` responses with exponential backoff (up to 30 seconds) and respects the `Retry-After` header when present.
+  </Accordion>
+
+  <Accordion title="WebSocket connection issues">
+    PolyTerm's WebSocket connections (for live order books, trade feeds, and the live monitor) include automatic reconnection with exponential backoff.
+
+    **Trade feed WebSocket** (`wss://ws-live-data.polymarket.com`):
+    - Reconnects up to 5 times with exponential backoff (up to 30 seconds between attempts)
+    - A supervisor restarts the entire connection cycle after a 60-second cooldown (up to 3 supervisor retries)
+    - After all retries are exhausted, the whale tracker automatically switches to REST polling at 5-second intervals
+
+    **Order book WebSocket** (`wss://ws-subscriptions-clob.polymarket.com`):
+    - Reconnects with the same exponential backoff pattern
+    - Falls back to REST polling when WebSocket is permanently unavailable
+
+    If you see repeated connection errors, check:
+    1. Your network allows outbound WebSocket connections on standard HTTPS ports.
+    2. `status.polymarket.com` for any reported WebSocket outages.
+
+    You do not need to restart PolyTerm manually — reconnection is handled automatically.
+  </Accordion>
+
+  <Accordion title="Notification not working">
+    Test your notification channels directly:
+
+    ```bash
+    polyterm alerts --test-telegram
+    polyterm alerts --test-discord
+    ```
+
+    **Telegram issues:**
+    - Confirm your bot token is correct: create or retrieve it via [@BotFather](https://t.me/botfather).
+    - Confirm your chat ID is correct: get it via [@userinfobot](https://t.me/userinfobot).
+    - Make sure `notifications.telegram.enabled` is `true`:
+      ```bash
+      polyterm config --set notifications.telegram.enabled true
+      polyterm config --set notifications.telegram.bot_token "YOUR_BOT_TOKEN"
+      polyterm config --set notifications.telegram.chat_id "YOUR_CHAT_ID"
+      ```
+
+    **Discord issues:**
+    - Confirm your webhook URL is valid (Server Settings → Integrations → Webhooks).
+    - Make sure `notifications.discord.enabled` is `true`:
+      ```bash
+      polyterm config --set notifications.discord.enabled true
+      polyterm config --set notifications.discord.webhook_url "YOUR_WEBHOOK_URL"
+      ```
+  </Accordion>
+
+  <Accordion title="Kalshi arbitrage not working">
+    Cross-platform arbitrage scanning against Kalshi requires a Kalshi API key.
+
+    Without a key, `polyterm arbitrage --include-kalshi` will skip Kalshi comparisons and only return Polymarket intra-market and correlated opportunities.
+
+    Configure your Kalshi API key:
+
+    ```bash
+    polyterm config --set api.kalshi_api_key "your-kalshi-key"
+    ```
+
+    Then run:
+
+    ```bash
+    polyterm arbitrage --include-kalshi
+    ```
+  </Accordion>
+
+  <Accordion title="Portfolio tracking limited">
+    The Polymarket Subgraph (previously hosted on The Graph) was deprecated and removed. PolyTerm's `mywallet` and portfolio features now use:
+
+    - **Data API** (`https://data-api.polymarket.com`) for wallet positions, trades, and P&L
+    - **Local trade history** in `~/.polyterm/data.db` for positions you've manually tracked
+
+    Individual trade history from before PolyTerm started observing your wallet may be incomplete. Use `polyterm mywallet -h` to view what has been accumulated, and `polyterm mywallet -p` for current positions from the Data API.
+  </Accordion>
+
+  <Accordion title="Command not found: polyterm">
+    This happens when the `polyterm` executable is not on your `PATH` — common in virtualenv or pipx installs where the shell session was opened before installation.
+
+    **Option 1:** Use the module invocation:
+    ```bash
+    python -m polyterm.cli.main
+    ```
+
+    **Option 2 (pipx):** Ensure pipx's bin directory is on your PATH:
+    ```bash
+    pipx ensurepath
+    source ~/.bashrc   # or ~/.zshrc
+    ```
+
+    **Option 3 (virtualenv):** Activate the virtualenv first:
+    ```bash
+    source .venv/bin/activate
+    polyterm
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Verifying live data
+
+Run this command to confirm PolyTerm is receiving current market data:
+
+```bash
+polyterm monitor --limit 5
+```
+
+You should see:
+- Market questions about current events
+- Volume numbers above $0
+- End dates in the future
+- No markets from 2020–2024
+
+If the output looks wrong, see [Getting old markets from 2020–2024](#getting-old-markets-from-20202024) or [All volume showing $0](#all-volume-showing-0) above.
+
+---
+
+## Getting help
+
+**Command-line help** — every command has a `--help` flag:
+
+```bash
+polyterm monitor --help
+polyterm arbitrage --help
+polyterm wallets --help
+```
+
+**TUI help** — press `h` or `?` from any TUI screen to open contextual documentation for that screen.
+
+**GitHub Issues** — report bugs or request features at [github.com/NYTEMODEONLY/polyterm/issues](https://github.com/NYTEMODEONLY/polyterm/issues). Include your PolyTerm version (`pip show polyterm`) and the full error output.
+
+---
+
+## Updating PolyTerm
+
+<Tabs>
+  <Tab title="pipx">
+    ```bash
+    pipx upgrade polyterm
+    ```
+  </Tab>
+  <Tab title="pip">
+    ```bash
+    pip install --upgrade polyterm
+    ```
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    polyterm update
+    ```
+  </Tab>
+</Tabs>
+
+After updating, check the version:
+
+```bash
+pip show polyterm
+```

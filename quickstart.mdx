@@ -1,80 +1,113 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick Start"
+description: "Get PolyTerm installed and monitoring Polymarket in under 2 minutes."
 ---
 
-## Get started in three steps
+## Install PolyTerm
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Choose an install method">
+    Pick the method that fits your workflow. `pipx` is recommended — it installs PolyTerm in an isolated environment and makes the `polyterm` command available globally without affecting your system Python.
 
-### Step 1: Set up your local environment
+    <CodeGroup>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash pipx (recommended)
+    pipx install polyterm
+    ```
 
-### Step 2: Deploy your changes
+    ```bash curl installer
+    curl -sSL https://raw.githubusercontent.com/NYTEMODEONLY/polyterm/main/install.sh | bash
+    ```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```bash pip
+    pip install polyterm
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash git clone
+    git clone https://github.com/NYTEMODEONLY/polyterm.git
+    cd polyterm
+    pip install -e .
+    ```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    </CodeGroup>
 
-### Step 3: Go live
+    <Tip>
+      If you don't have `pipx`, install it first with `pip install pipx` and then run `pipx ensurepath` to add it to your shell's PATH.
+    </Tip>
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Verify the install">
+    Confirm PolyTerm is available on your PATH:
 
-## Next steps
+    ```bash
+    polyterm --version
+    ```
 
-Now that you have your docs running, explore these key features:
+    You should see the current version number. Run `polyterm --help` for a full list of commands.
+  </Step>
+
+  <Step title="Launch the TUI">
+    Start the interactive terminal interface:
+
+    ```bash
+    polyterm
+    ```
+
+    <Note>
+      First-time users are guided through an interactive tutorial covering prediction market basics, whale tracking, and arbitrage detection. You can re-launch it any time by pressing `t` from the main menu or running `polyterm tutorial`.
+    </Note>
+  </Step>
+</Steps>
+
+## Run your first commands
+
+You can use PolyTerm entirely from the CLI without entering the TUI. Here are three commands to get oriented:
+
+**Monitor the top 10 active markets:**
+
+```bash
+polyterm monitor --limit 10
+```
+
+This shows live market data with prices, probabilities, and volume. Press Ctrl+C to stop.
+
+**Find high-volume whale activity:**
+
+```bash
+polyterm whales
+```
+
+Detects large trades and surfaces the markets attracting the biggest money over the last 24 hours.
+
+**Scan for arbitrage opportunities:**
+
+```bash
+polyterm arbitrage
+```
+
+Identifies intra-market spreads where YES + NO prices sum to less than $1.00, correlated market discrepancies, and cross-platform differences vs. Kalshi.
+
+<Tip>
+  Every command supports `--format json` for scripting. Pipe output to `jq` for filtering — for example:
+
+  ```bash
+  polyterm monitor --format json --limit 10 --once | jq '.markets[] | select(.probability > 0.8)'
+  ```
+</Tip>
+
+## What's next
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="TUI Guide" icon="terminal" href="/tui-guide">
+    Learn to navigate the 73+ interactive TUI screens, menus, and keyboard shortcuts.
+  </Card>
+  <Card title="Command Reference" icon="code" href="/commands/monitor">
+    Full reference for all 80+ CLI commands with flags and examples.
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Detailed install options, upgrade instructions, and troubleshooting.
+  </Card>
+  <Card title="Analytics & Intelligence" icon="chart-line" href="/features/market-monitoring">
+    Whale tracking, arbitrage scanning, signal-based predictions, and risk assessment.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

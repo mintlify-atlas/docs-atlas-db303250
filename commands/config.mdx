@@ -1,0 +1,120 @@
+---
+title: "polyterm config"
+description: "View and manage PolyTerm configuration settings."
+---
+
+## Overview
+
+`polyterm config` reads and writes the PolyTerm configuration file at `~/.polyterm/config.toml`. You can list all settings, retrieve a single value by key path, set one or more values, or reset everything to defaults.
+
+## Usage
+
+```bash
+polyterm config [flags]
+```
+
+## Flags
+
+<ParamField path="--list" type="boolean" default="false">
+  Print the full configuration tree, including all nested keys and their current values.
+</ParamField>
+
+<ParamField path="--get" type="string">
+  Print the value of a single configuration key. Use dot notation for nested keys (e.g., `alerts.probability_threshold`).
+</ParamField>
+
+<ParamField path="--set" type="string">
+  Set a configuration key to a value. Pass the key and value as two arguments (e.g., `--set alerts.probability_threshold 10.0`). You can repeat `--set` to update multiple keys in one command. Changes are saved immediately to `~/.polyterm/config.toml`.
+
+  Values are automatically parsed as booleans (`true`/`false`), integers, floats, or strings.
+</ParamField>
+
+<ParamField path="--reset" type="boolean" default="false">
+  Reset all configuration to built-in defaults and save. This overwrites your current `config.toml`.
+</ParamField>
+
+## Examples
+
+**List all configuration:**
+
+```bash
+polyterm config --list
+```
+
+**Get a specific value:**
+
+```bash
+polyterm config --get alerts.probability_threshold
+```
+
+**Set a numeric threshold:**
+
+```bash
+polyterm config --set alerts.probability_threshold 10.0
+```
+
+**Enable Telegram notifications:**
+
+```bash
+polyterm config --set notifications.telegram.enabled true
+```
+
+**Set a Telegram bot token:**
+
+```bash
+polyterm config --set notifications.telegram.bot_token "YOUR_TOKEN_HERE"
+```
+
+**Update multiple keys at once:**
+
+```bash
+polyterm config --set alerts.probability_threshold 5.0 --set alerts.volume_threshold 20.0
+```
+
+**Reset to defaults:**
+
+```bash
+polyterm config --reset
+```
+
+## Configuration key paths
+
+Keys use dot notation to navigate the nested TOML structure. Common key groups:
+
+| Group | Example keys |
+| --- | --- |
+| `api` | `api.gamma_base_url`, `api.clob_endpoint`, `api.kalshi_api_key` |
+| `alerts` | `alerts.probability_threshold`, `alerts.volume_threshold`, `alerts.check_interval` |
+| `notifications.telegram` | `notifications.telegram.enabled`, `notifications.telegram.bot_token`, `notifications.telegram.chat_id` |
+| `notifications.discord` | `notifications.discord.enabled`, `notifications.discord.webhook_url` |
+| `whale_tracking` | `whale_tracking.min_whale_trade`, `whale_tracking.min_smart_money_win_rate`, `whale_tracking.insider_alert_threshold` |
+| `arbitrage` | `arbitrage.min_spread`, `arbitrage.polymarket_fee`, `arbitrage.kalshi_fee` |
+| `display` | `display.max_markets`, `display.refresh_rate`, `display.use_colors` |
+| `data_validation` | `data_validation.require_volume_data`, `data_validation.min_volume_threshold` |
+
+Run `polyterm config --list` to see all available keys and their current values.
+
+## Config file
+
+PolyTerm stores its configuration at:
+
+```
+~/.polyterm/config.toml
+```
+
+You can edit this file directly in any text editor. Example entries:
+
+```toml
+[alerts]
+probability_threshold = 10.0
+volume_threshold = 20.0
+check_interval = 60
+
+[notifications.telegram]
+enabled = true
+bot_token = "YOUR_TOKEN_HERE"
+```
+
+<Warning>
+  `--reset` overwrites your entire config file with built-in defaults. Back up `~/.polyterm/config.toml` before running this command if you want to preserve your current settings.
+</Warning>

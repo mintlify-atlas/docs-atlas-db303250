@@ -1,0 +1,83 @@
+---
+title: "polyterm size"
+description: "Kelly Criterion position size calculator for Polymarket trades."
+---
+
+## Overview
+
+`polyterm size` recommends an optimal bet size based on the Kelly Criterion. You provide your total bankroll, your estimated probability that the event occurs, and the current market price. PolyTerm calculates your edge, full and fractional Kelly amounts, fixed-percentage alternatives, and projected outcomes — all net of Polymarket's 2% fee on winnings.
+
+**Kelly Criterion** maximizes long-term bankroll growth by sizing bets proportional to your edge. Most traders use a fractional Kelly (25–50%) to reduce variance.
+
+## Usage
+
+```bash
+polyterm size [flags]
+```
+
+## Flags
+
+<ParamField path="--bankroll" type="number">
+  Your total trading bankroll in USD. Must be greater than zero. If omitted alongside `--probability` and `--odds`, PolyTerm enters interactive mode.
+</ParamField>
+
+<ParamField path="--probability" type="number">
+  Your estimated probability that the event occurs, as a decimal between `0.01` and `0.99` (e.g., `0.65`). This is your assessment, not the market price.
+</ParamField>
+
+<ParamField path="--odds" type="number">
+  Current market price for the YES outcome, as a decimal between `0.01` and `0.99`. This is the price you would pay per share.
+</ParamField>
+
+<ParamField path="--kelly" type="number" default="0.25">
+  Kelly fraction to apply. `0.25` is quarter Kelly (conservative, recommended). `0.50` is half Kelly. `1.0` is full Kelly (aggressive).
+</ParamField>
+
+<ParamField path="--interactive" type="boolean" default="false">
+  Launch guided prompts for all inputs, with explanations of each Kelly parameter.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepted values: `table`, `json`.
+</ParamField>
+
+## Examples
+
+**Calculate size with a $1,000 bankroll, 65% estimated probability, 50% market price:**
+
+```bash
+polyterm size --bankroll 1000 --probability 0.65 --odds 0.50
+```
+
+**Use half Kelly instead of the default quarter Kelly:**
+
+```bash
+polyterm size -b 5000 -p 0.70 -o 0.60 --kelly 0.50
+```
+
+**Output as JSON:**
+
+```bash
+polyterm size --bankroll 2000 --probability 0.60 --odds 0.50 --format json
+```
+
+**Use interactive mode for step-by-step input:**
+
+```bash
+polyterm size -i
+```
+
+## Output
+
+The table output includes four sections:
+
+- **Edge analysis** — your estimated probability vs. the market price, edge percentage, and expected value per dollar risked (net of the 2% fee)
+- **Kelly criterion** — full Kelly percentage and dollar amount, then the fractional Kelly amount at your chosen fraction
+- **Fixed percentage alternatives** — 1%, 2%, and 5% of bankroll for comparison
+- **Projected outcomes** — shares purchased and profit/loss if the event resolves YES or NO
+
+If your estimated probability is lower than the market price, PolyTerm reports no edge and recommends passing on the trade.
+
+<Tip>
+  Use fractional Kelly (25–50%) in practice. Full Kelly maximizes growth in theory but requires perfect probability estimates and causes large drawdowns when you are wrong.
+</Tip>

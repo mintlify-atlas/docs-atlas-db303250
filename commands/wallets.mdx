@@ -1,0 +1,125 @@
+---
+title: "polyterm wallets"
+description: "Track and analyze whale and smart money wallets on Polymarket."
+---
+
+## Overview
+
+`polyterm wallets` gives you a view into the activity of notable wallets tracked by PolyTerm's local database. Wallets are categorized automatically as trades are processed:
+
+- **Whales** — Wallets ranked by total trading volume.
+- **Smart money** — Wallets with a historical win rate above 70% and at least 10 recorded trades.
+- **Suspicious** — Wallets flagged with a high insider risk score by the `InsiderDetector` engine.
+
+You can also analyze a specific wallet in depth or add wallets to a personal tracking list for alert generation.
+
+<Note>
+  Use `polyterm mywallet` to view your own Polymarket portfolio, positions, and P&L. The `wallets` command is for monitoring other wallets, not your own.
+</Note>
+
+## Usage
+
+```bash
+polyterm wallets [flags]
+```
+
+## Flags
+
+<ParamField path="--type" type="string" default="whales">
+  Which category of wallets to display. Accepts:
+  - `whales` — Top wallets by total volume (default)
+  - `smart` — Wallets with win rate above 70%
+  - `suspicious` — Wallets with a high insider risk score
+  - `all` — All wallets tracked in the local database
+</ParamField>
+
+<ParamField path="--limit" type="number" default="20">
+  Maximum number of wallets to display.
+</ParamField>
+
+<ParamField path="--analyze" type="string">
+  Wallet address to analyze in detail. Shows trade statistics, win rate, average position size, tags, and a full insider risk score breakdown.
+</ParamField>
+
+<ParamField path="--track" type="string">
+  Wallet address to add to your tracking list. Tracked wallets generate alerts when they make significant moves.
+</ParamField>
+
+<ParamField path="--untrack" type="string">
+  Wallet address to remove from your tracking list.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepts `table` (default) or `json`.
+</ParamField>
+
+## Examples
+
+View the top whale wallets by volume:
+
+```bash
+polyterm wallets --type whales
+```
+
+View smart money wallets (win rate above 70%):
+
+```bash
+polyterm wallets --type smart
+```
+
+View suspicious wallets flagged for unusual activity:
+
+```bash
+polyterm wallets --type suspicious
+```
+
+Analyze a specific wallet in detail:
+
+```bash
+polyterm wallets --analyze 0xabc123...
+```
+
+Add a wallet to your tracking list:
+
+```bash
+polyterm wallets --track 0xabc123...
+```
+
+Remove a wallet from your tracking list:
+
+```bash
+polyterm wallets --untrack 0xabc123...
+```
+
+Export smart money wallets as JSON and filter by win rate:
+
+```bash
+polyterm wallets --type smart --format json | jq '.wallets[] | select(.win_rate > 0.8)'
+```
+
+## Output
+
+In table mode, each row shows:
+
+| Column | Description |
+|--------|-------------|
+| Address | First 12 characters of the wallet address |
+| Trades | Total number of recorded trades |
+| Volume | Total trading volume in USD |
+| Win Rate | Percentage of winning trades (green ≥70%, yellow ≥50%) |
+| Avg Size | Average position size in USD |
+| Tags | Up to three wallet tags (e.g., `whale`, `smart_money`, `tracked`) |
+
+A summary line at the bottom shows the total number of wallets displayed and their combined volume.
+
+When using `--analyze`, the output expands to include:
+
+- First seen date, total trades, total volume, win rate, average position size, and all tags
+- An insider risk score (0–100) with a risk level (`low`, `medium`, or `high`)
+- A list of specific risk factors flagged by the `InsiderDetector`
+
+In `--format json` mode, the response includes `type`, `count`, `timestamp`, and a `wallets` array where each entry contains the full wallet object.
+
+<Tip>
+  Wallets are populated automatically as PolyTerm processes trade data from the WebSocket feed. If the wallets list is empty, run `polyterm monitor` or `polyterm whales` first to start building the local database.
+</Tip>

@@ -1,0 +1,160 @@
+---
+title: "polyterm monitor"
+description: "Track Polymarket markets in real time with live probability and volume updates."
+---
+
+## Overview
+
+`polyterm monitor` streams a live-updating table of Polymarket markets directly in your terminal. On each refresh it fetches current probabilities and 24-hour trading volume, color-codes movements, and shows time remaining until each market closes. Press `Ctrl+C` at any time to stop continuous monitoring.
+
+For a dedicated monitoring window with WebSocket-fed trade feeds and per-trade output, see [`polyterm live-monitor`](#live-monitor-variant).
+
+## Usage
+
+```bash
+polyterm monitor [flags]
+```
+
+## Flags
+
+<ParamField path="--limit" type="number" default="20">
+  Maximum number of markets to display in the table.
+</ParamField>
+
+<ParamField path="--sort" type="string">
+  Sort order for markets. Accepted values: `volume`, `probability`, `recent`.
+
+  - `volume` — highest 24-hour trading volume first
+  - `probability` — highest YES probability first
+  - `recent` — soonest-closing markets first
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepted values: `table`, `json`.
+
+  Use `json` to pipe market data to other tools. JSON output includes a `timestamp`, `count`, and a `markets` array.
+</ParamField>
+
+<ParamField path="--once" type="boolean" default="false">
+  Print the table once and exit without entering the live-update loop. Useful for scripting or one-shot snapshots.
+</ParamField>
+
+<ParamField path="--refresh" type="number" default="5">
+  Refresh interval in seconds between data fetches when running in live mode.
+</ParamField>
+
+<ParamField path="--category" type="string">
+  Filter markets by category using keyword matching against market titles. Predefined categories include `politics`, `crypto`, `sports`, and sub-categories such as `nfl`, `nba`, `bitcoin`, `ethereum`, `trump`, `elections`. You can also pass any free-text keyword and PolyTerm will search market titles directly.
+</ParamField>
+
+<ParamField path="--active-only" type="boolean" default="false">
+  Show only markets that are currently active and not yet closed.
+</ParamField>
+
+<ParamField path="--show-quality" type="boolean" default="false">
+  Add a **Quality** column with a wash-trade detection indicator for each market.
+
+  - `OK` — low wash-trade score
+  - `?` — caution (moderate score)
+  - `!` — warning (high score)
+</ParamField>
+
+## Examples
+
+**Basic live monitor (default settings):**
+
+```bash
+polyterm monitor
+```
+
+**Show top 10 markets sorted by 24-hour volume:**
+
+```bash
+polyterm monitor --limit 10 --sort volume
+```
+
+**Sort by highest probability and refresh every 10 seconds:**
+
+```bash
+polyterm monitor --sort probability --refresh 10
+```
+
+**Print once and exit — useful in scripts:**
+
+```bash
+polyterm monitor --once --limit 5
+```
+
+**Filter to crypto markets only:**
+
+```bash
+polyterm monitor --category crypto
+```
+
+**Filter to NFL markets, show only active, sorted by volume:**
+
+```bash
+polyterm monitor --category nfl --active-only --sort volume
+```
+
+**Output as JSON for use with `jq`:**
+
+```bash
+polyterm monitor --format json --limit 5 --once | jq '.markets[] | select(.probability > 0.8)'
+```
+
+**Show volume quality indicators alongside the table:**
+
+```bash
+polyterm monitor --show-quality --sort volume
+```
+
+## Output
+
+In `table` mode, PolyTerm renders a Rich-formatted table that refreshes in place:
+
+```
+PolyTerm - Live Market Monitor (Updated: 14:32:07)
+┌──────────────────────────────────────────┬───────┬────────────┬───────┐
+│ Market                                   │  Prob │  24h Volume│  Ends │
+├──────────────────────────────────────────┼───────┼────────────┼───────┤
+│ Will BTC exceed $100k before May?        │ 72.3% │   $412,890 │  18d  │
+│ Trump signs executive order on AI?       │ 55.1% │    $98,450 │   3d  │
+│ Chiefs win Super Bowl LX?                │ 34.0% │    $71,200 │  42d  │
+└──────────────────────────────────────────┴───────┴────────────┴───────┘
+```
+
+Probabilities are color-coded: green above 50%, yellow between 30–50%, and white below 30%. The **Ends** column shows days or hours remaining, or `Ended` in red for resolved markets. When a refresh attempt fails, the table header shows a stale-data warning with the timestamp of the last successful fetch.
+
+In `json` mode, output is structured as:
+
+```json
+{
+  "success": true,
+  "timestamp": "2026-04-03T14:32:07.123456",
+  "count": 5,
+  "markets": [...]
+}
+```
+
+## Live-monitor variant
+
+`polyterm live-monitor` launches a dedicated monitoring session with a WebSocket connection to Polymarket's real-time trade data service (RTDS). Each trade is printed as it arrives, with side (BUY/SELL), size, price, and notional value. It falls back to REST polling automatically if the WebSocket is unavailable.
+
+```bash
+# Monitor all active markets
+polyterm live-monitor
+
+# Monitor a specific market
+polyterm live-monitor --market <market_id>
+
+# Monitor a category
+polyterm live-monitor --category crypto
+
+# Interactive setup wizard
+polyterm live-monitor --interactive
+```
+
+<Note>
+  Press `Ctrl+C` to stop `polyterm monitor` or `polyterm live-monitor`. PolyTerm will print "Monitoring stopped" and cleanly close all API connections before exiting.
+</Note>

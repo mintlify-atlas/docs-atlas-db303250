@@ -1,0 +1,160 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "PolyTerm",
+  "projectDescription": "A powerful terminal-based analytics and monitoring tool for Polymarket prediction markets, featuring 80+ CLI commands, 73+ interactive TUI screens, whale tracking, arbitrage scanning, and signal-based predictions.",
+  "theme": "aspen",
+  "primaryColor": "#7c549c",
+  "lightColor": null,
+  "darkColor": "#7c549c",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Using PolyTerm",
+            "pages": [
+              "tui-guide",
+              "configuration",
+              "notifications",
+              "data-export"
+            ]
+          },
+          {
+            "group": "Analytics & Intelligence",
+            "pages": [
+              "features/market-monitoring",
+              "features/whale-tracking",
+              "features/arbitrage",
+              "features/predictions",
+              "features/order-book",
+              "features/risk-assessment"
+            ]
+          },
+          {
+            "group": "Trading Tools",
+            "pages": [
+              "features/wallet-tracking",
+              "features/crypto-markets",
+              "features/calculators",
+              "features/copy-trading"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "api-reference",
+              "json-output",
+              "database",
+              "troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Command Reference",
+        "groups": [
+          {
+            "group": "Core Commands",
+            "pages": [
+              "commands/monitor",
+              "commands/whales",
+              "commands/watch",
+              "commands/export"
+            ]
+          },
+          {
+            "group": "Analytics Commands",
+            "pages": [
+              "commands/arbitrage",
+              "commands/predict",
+              "commands/orderbook",
+              "commands/risk",
+              "commands/wallets",
+              "commands/alerts"
+            ]
+          },
+          {
+            "group": "Tools & Calculators",
+            "pages": [
+              "commands/simulate",
+              "commands/size",
+              "commands/fees",
+              "commands/parlay",
+              "commands/quicktrade"
+            ]
+          },
+          {
+            "group": "Research Commands",
+            "pages": [
+              "commands/search",
+              "commands/stats",
+              "commands/chart",
+              "commands/compare",
+              "commands/config"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "80+ CLI commands with JSON output mode for scripting and automation",
+    "73+ interactive TUI screens with menu navigation and keyboard shortcuts",
+    "Real-time whale tracking and insider detection scoring",
+    "Arbitrage scanner: intra-market, correlated markets, and cross-platform (Kalshi)",
+    "Signal-based multi-factor market predictions (momentum, RSI, volume, whale signals)",
+    "Live order book with WebSocket-fed real-time depth charts",
+    "Market risk scoring with A-F grades",
+    "Stateful SQLite database: bookmarks, alerts, trade journal, position tracking",
+    "Multi-channel notifications: Telegram, Discord, system, and sound alerts",
+    "View-only wallet tracking with P&L and position analysis",
+    "15-minute crypto market monitoring (BTC, ETH, SOL, XRP)",
+    "975 tests across API, core logic, CLI, TUI, and database layers"
+  ],
+  "publicApiSurface": [
+    "polyterm (launches TUI)",
+    "polyterm monitor [--limit N] [--sort volume|probability|recent] [--format json] [--once]",
+    "polyterm live-monitor",
+    "polyterm whales [--hours N] [--min-amount N] [--format json]",
+    "polyterm watch <market_id> [--threshold N] [--interval N]",
+    "polyterm arbitrage [--min-spread N] [--include-kalshi] [--format json]",
+    "polyterm predict [--market ID] [--min-confidence N] [--horizon N] [--format json]",
+    "polyterm orderbook <token_id> [--chart] [--slippage N] [--depth N] [--live]",
+    "polyterm wallets [--type whales|smart|suspicious] [--analyze ADDR] [--format json]",
+    "polyterm alerts [--limit N] [--unread] [--type TYPE] [--ack ID]",
+    "polyterm risk [market]",
+    "polyterm crypto15m [-c BTC|ETH|SOL|XRP] [-i] [--format json]",
+    "polyterm mywallet [--connect] [-p] [-h] [--pnl] [-i] [-a ADDR]",
+    "polyterm quicktrade -m MARKET -a AMOUNT -s yes|no [-o]",
+    "polyterm negrisk",
+    "polyterm follow [wallet]",
+    "polyterm simulate [-i]",
+    "polyterm size [-i]",
+    "polyterm parlay [-i]",
+    "polyterm fees [-i]",
+    "polyterm pricealert [-i]",
+    "polyterm search [--category CAT] [--min-volume N]",
+    "polyterm stats -m MARKET",
+    "polyterm chart -m MARKET",
+    "polyterm compare [-i]",
+    "polyterm calendar [--days N]",
+    "polyterm bookmarks",
+    "polyterm recent",
+    "polyterm export --market ID --format json|csv --output FILE",
+    "polyterm config --list|--get KEY|--set KEY VALUE",
+    "polyterm replay",
+    "polyterm news",
+    "polyterm rewards",
+    "polyterm clusters",
+    "polyterm dashboard"
+  ]
+}

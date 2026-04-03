@@ -1,0 +1,88 @@
+---
+title: "polyterm parlay"
+description: "Parlay calculator for combining multiple prediction market positions."
+---
+
+## Overview
+
+`polyterm parlay` calculates the combined odds, payout, and expected value of a multi-leg parlay across independent prediction markets. A parlay requires every leg to resolve in your favor — higher potential reward, but significantly lower probability as you add legs.
+
+You supply a list of probabilities (one per leg) and a bet amount. PolyTerm multiplies the probabilities to find the combined win chance, converts to decimal and American odds, calculates the gross and fee-adjusted payout, and shows expected value.
+
+Parlays accept 2 to 10 legs.
+
+## Usage
+
+```bash
+polyterm parlay [flags]
+```
+
+## Flags
+
+<ParamField path="--markets" type="string">
+  Comma-separated list of leg probabilities as decimals (e.g., `"0.65,0.70,0.80"`). If omitted alongside `--amount`, PolyTerm enters interactive mode.
+</ParamField>
+
+<ParamField path="--amount" type="number" default="100">
+  Bet amount in USD. Defaults to `100` when running in non-interactive mode without this flag.
+</ParamField>
+
+<ParamField path="--interactive" type="boolean" default="false">
+  Launch guided prompts to add legs one at a time, with running combined probability shown after each entry.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepted values: `table`, `json`.
+</ParamField>
+
+## Examples
+
+**Three-leg parlay at 65%, 70%, and 80% probability for $100:**
+
+```bash
+polyterm parlay --markets "0.65,0.70,0.80" --amount 100
+```
+
+**Two-leg parlay for $500:**
+
+```bash
+polyterm parlay --markets "0.55,0.60" --amount 500
+```
+
+**Output as JSON:**
+
+```bash
+polyterm parlay --markets "0.65,0.70,0.80" --amount 100 --format json
+```
+
+**Build a parlay interactively with running probability display:**
+
+```bash
+polyterm parlay -i
+```
+
+## Output
+
+The table output includes four sections:
+
+- **Parlay legs** — each leg's probability and its decimal odds (e.g., 65% → 1.54×)
+- **Combined results** — leg count, bet amount, combined win probability, decimal odds, and risk level
+- **Potential payouts** — fee-adjusted payout and profit if all legs win, and the $0 / -100% outcome if any leg loses
+- **Expected value** — EV per bet, calculated as `(combined_prob × net_profit) − ((1 − combined_prob) × stake)`
+
+**Risk levels** are assigned based on combined probability:
+
+| Combined probability | Risk level |
+| --- | --- |
+| ≥ 25% | Moderate |
+| 10–24% | High |
+| 5–9% | Very High |
+| < 5% | Extreme |
+
+<Warning>
+  A parlay with only a 10% win probability means you expect to lose 9 out of 10 bets. Review expected value carefully before placing multi-leg parlays.
+</Warning>
+
+<Note>
+  Polymarket's 2% taker fee on winnings is deducted from the gross payout in all parlay calculations.
+</Note>

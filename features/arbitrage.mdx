@@ -1,0 +1,137 @@
+---
+title: "Arbitrage Scanner"
+description: "Automatically detect intra-market, correlated, and cross-platform arbitrage opportunities on Polymarket and Kalshi."
+---
+
+The arbitrage scanner looks for price discrepancies that can be captured with low or no directional risk. It detects three types of opportunity and optionally streams results in real time using WebSocket price feeds.
+
+## Types of arbitrage detected
+
+### 1. Intra-market arbitrage
+
+The most reliable type. In a correctly priced binary market, YES + NO = $1.00. When the sum falls below $1.00 (minus fees), you can buy both sides and lock in a profit regardless of outcome.
+
+```
+Profit = 1.00 − (YES price + NO price) − fee
+```
+
+The fee is 2% of the winning contract's profit:
+
+```
+fee = 0.02 × (1.00 − min(YES price, NO price))
+```
+
+Confidence is rated **high** when the spread exceeds 5%.
+
+### 2. Correlated market arbitrage
+
+Markets covering the same underlying event but listed separately sometimes price differently. The scanner groups markets by category and title similarity, then flags pairs where YES prices diverge by more than the minimum spread. Confidence is rated **low** because correlated markets may resolve differently.
+
+### 3. Cross-platform arbitrage (Polymarket vs Kalshi)
+
+When a Polymarket event has a matching Kalshi market, price differences between platforms can be captured by buying on the cheaper side and selling on the more expensive side. Both platform fees are deducted from the net profit calculation:
+
+- Polymarket fee: 2% on winnings
+- Kalshi fee: 0.7% on winnings
+
+<Note>
+Cross-platform scanning requires a Kalshi API key. Set it with `polyterm config --set kalshi_api_key "YOUR_KEY"`.
+</Note>
+
+## Commands
+
+### Basic scan
+
+```bash
+polyterm arbitrage --min-spread 0.025 --limit 10
+```
+
+Scans intra-market and correlated opportunities, sorted by net profit on a $100 position.
+
+### Include Kalshi
+
+```bash
+polyterm arbitrage --include-kalshi
+```
+
+Adds cross-platform opportunities to the results. Requires a configured Kalshi API key.
+
+### JSON output
+
+```bash
+polyterm arbitrage --format json
+```
+
+Example output:
+
+```json
+{
+  "success": true,
+  "timestamp": "2026-04-03T12:00:00",
+  "min_spread": 0.025,
+  "count": 3,
+  "opportunities": [
+    {
+      "type": "intra_market",
+      "market1_id": "0xabc123",
+      "market1_title": "Will Trump win the 2026 midterms?",
+      "spread": 0.031,
+      "spread_pct": 3.1,
+      "expected_profit_usd": 2.48,
+      "confidence": "medium"
+    }
+  ]
+}
+```
+
+Filter by net profit with `jq`:
+
+```bash
+polyterm arbitrage --format json | jq '.opportunities[] | select(.expected_profit_usd > 2)'
+```
+
+### Real-time WebSocket mode
+
+```bash
+polyterm arbitrage --live
+```
+
+Streams live order book prices via CLOB WebSocket and re-scans every 3 seconds. The table updates in place and shows how many token feeds are live. Use `Ctrl+C` to stop.
+
+When the WebSocket feed is not available, the scanner falls back to REST API prices automatically.
+
+## NegRisk arbitrage
+
+```bash
+polyterm negrisk
+```
+
+NegRisk markets are multi-outcome events where exactly one outcome wins. The scanner checks whether the sum of all outcome prices falls below $1.00, indicating a guaranteed profit opportunity across the full set.
+
+## Minimum spread
+
+The default minimum spread is 2.5% (`--min-spread 0.025`). You can adjust this globally:
+
+```toml
+# ~/.polyterm/config.toml
+[arbitrage]
+min_spread = 0.025
+fee_rate = 0.02
+```
+
+<Tip>
+Use `--live` when scanning fast-moving markets. WebSocket prices can be seconds ahead of REST snapshots, which matters when spreads are thin.
+</Tip>
+
+<Warning>
+Arbitrage profits are pre-execution estimates. Slippage, partial fills, and simultaneous price movement on both sides can reduce or eliminate actual profit. Always check order book depth before placing large orders.
+</Warning>
+
+<CardGroup cols={2}>
+  <Card title="Order Book Analysis" icon="chart-bar" href="/features/order-book">
+    Check depth and slippage before executing an arbitrage trade.
+  </Card>
+  <Card title="Market Monitoring" icon="activity" href="/features/market-monitoring">
+    Monitor markets for the conditions that precede arbitrage windows.
+  </Card>
+</CardGroup>

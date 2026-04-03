@@ -1,0 +1,106 @@
+---
+title: "polyterm arbitrage"
+description: "Scan for arbitrage opportunities across Polymarket and Kalshi."
+---
+
+## Overview
+
+`polyterm arbitrage` scans active markets for mispriced contracts that can be traded for a guaranteed or high-probability profit. It identifies three types of opportunities:
+
+- **Intra-market**: YES + NO prices sum to less than $1.00, creating a riskless profit regardless of outcome.
+- **Correlated markets**: Two markets covering the same underlying event trade at diverging prices.
+- **Cross-platform (Kalshi)**: The same event trades at a different price on Polymarket and Kalshi, enabling a cross-platform spread capture.
+
+Results are sorted by net profit per $100 and displayed with a confidence rating.
+
+<Tip>
+  Use `polyterm negrisk` for multi-outcome NegRisk arbitrage, where the sum of all outcome prices in a group can deviate from $1.00.
+</Tip>
+
+## Usage
+
+```bash
+polyterm arbitrage [flags]
+```
+
+## Flags
+
+<ParamField path="--min-spread" type="number" default="0.025">
+  Minimum spread required to report an opportunity. Expressed as a decimal (e.g., `0.025` = 2.5%). Raising this value filters out low-margin opportunities.
+</ParamField>
+
+<ParamField path="--limit" type="number" default="10">
+  Maximum number of opportunities to display, sorted by net profit descending.
+</ParamField>
+
+<ParamField path="--include-kalshi" type="boolean">
+  Include cross-platform arbitrage by comparing Polymarket prices against Kalshi. Requires a Kalshi API key configured in `~/.polyterm/config.toml`.
+</ParamField>
+
+<ParamField path="--live" type="boolean">
+  Enable live mode. Connects to the Polymarket CLOB WebSocket and continuously rescans for opportunities every 3 seconds using real-time price feeds. Press `Ctrl+C` to stop.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepts `table` (default, human-readable) or `json` (machine-readable, suitable for scripting).
+</ParamField>
+
+## Examples
+
+Scan for opportunities with the default 2.5% minimum spread:
+
+```bash
+polyterm arbitrage
+```
+
+Scan with a higher minimum spread to surface only the most profitable opportunities:
+
+```bash
+polyterm arbitrage --min-spread 0.05
+```
+
+Include Kalshi cross-platform opportunities:
+
+```bash
+polyterm arbitrage --include-kalshi
+```
+
+Run in live mode for real-time WebSocket-fed scanning:
+
+```bash
+polyterm arbitrage --live
+```
+
+Output results as JSON for use in a pipeline:
+
+```bash
+polyterm arbitrage --format json | jq '.opportunities[] | select(.expected_profit_usd > 2)'
+```
+
+Show up to 25 opportunities with a 3% minimum spread:
+
+```bash
+polyterm arbitrage --min-spread 0.03 --limit 25
+```
+
+## Output
+
+In table mode, each row shows:
+
+| Column | Description |
+|--------|-------------|
+| Type | `Intra Market`, `Correlated`, or `Cross Platform` |
+| Market(s) | Market title(s) involved in the opportunity |
+| Spread | Detected price spread as a percentage |
+| Profit ($100) | Expected net profit on a $100 position after fees |
+| Confidence | `high`, `medium`, or `low` based on price stability and data quality |
+
+A summary line at the bottom totals the potential profit across all displayed opportunities.
+
+In `--live` mode, the table refreshes every 3 seconds and includes a status bar showing the scan number, timestamp, number of active WebSocket price feeds, and total potential profit.
+
+In `--format json` mode, the response includes a top-level `opportunities` array where each entry contains `type`, `market1_id`, `market2_id`, `spread`, `spread_pct`, `expected_profit_usd`, and `confidence`.
+
+<Note>
+  Kalshi cross-platform scanning requires `kalshi_api_key` to be set in your configuration. Run `polyterm config --set kalshi_api_key YOUR_KEY` to configure it.
+</Note>

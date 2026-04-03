@@ -1,0 +1,137 @@
+---
+title: "Exporting Data"
+description: "Export market data to JSON or CSV for analysis and automation."
+---
+
+PolyTerm supports two ways to get data out: the `export` command for structured per-market snapshots, and the `--format json` flag available on almost every command for piping to scripts and automation tools.
+
+## Exporting a market snapshot
+
+Use `polyterm export` to pull a full snapshot of a specific market's data, including prices, volume, spreads, and price change history.
+
+```bash
+# Export to JSON
+polyterm export --market <market_id> --format json --output data.json
+
+# Export to CSV
+polyterm export --market <market_id> --format csv --output data.csv
+```
+
+If you omit `--output`, the data is written to stdout so you can pipe it directly.
+
+### What's included in an export
+
+**JSON output** includes a `market` object with:
+
+- `id`, `question`, `slug`, `description`
+- `end_date`, `active`, `closed`
+- `total_volume`, `volume_24h`, `volume_1wk`, `volume_1mo`
+- `liquidity`, `yes_price`, `no_price`, `probability`, `spread`
+- `best_bid`, `best_ask`
+- `price_changes` for 1h, 1d, 1wk, and 1mo
+- `export_metadata` with timestamp and time window
+
+**CSV output** flattens the same fields into a single row.
+
+<Note>
+  Individual trade history requires API authentication with Polymarket. The `export` command produces a market snapshot rather than a full trade log.
+</Note>
+
+### Specifying a time window
+
+Use `--hours` to set the data lookback window (default is 24 hours):
+
+```bash
+polyterm export --market <market_id> --format json --hours 48 --output data.json
+```
+
+## JSON output mode on any command
+
+Every PolyTerm command supports `--format json`. This is the primary interface for scripting and automation — it lets you pipe structured data to `jq`, `python`, `grep`, or any other tool.
+
+Use `--once` to get a single data snapshot instead of entering a live-updating loop:
+
+```bash
+polyterm monitor --format json --limit 5 --once
+```
+
+Without `--once`, monitoring commands run continuously and emit updated JSON on each refresh cycle.
+
+## Piping with jq
+
+<CodeGroup>
+
+```bash Filter high-probability markets
+polyterm monitor --format json --limit 5 --once \
+  | jq '.markets[] | select(.probability > 0.8)'
+```
+
+```bash Find arbitrage opportunities above 2% profit
+polyterm arbitrage --format json \
+  | jq '.opportunities[] | select(.net_profit > 2)'
+```
+
+```bash High-confidence predictions only
+polyterm predict --format json \
+  | jq '.predictions[] | select(.confidence > 0.7)'
+```
+
+```bash Smart money wallets with 80%+ win rate
+polyterm wallets --format json --type smart \
+  | jq '.wallets[] | select(.win_rate > 0.8)'
+```
+
+</CodeGroup>
+
+## Using --once for snapshots
+
+The `--once` flag makes a command run once and exit rather than looping. It's essential for scripting — without it, live-updating commands run indefinitely.
+
+```bash
+# Single snapshot, then exit
+polyterm monitor --format json --limit 20 --once
+
+# Loop continuously (default behavior for monitor)
+polyterm monitor --format json --limit 20
+```
+
+<Tip>
+  Combine `--once` with `--format json` in cron jobs or scheduled tasks to collect periodic market snapshots.
+</Tip>
+
+## Automation patterns
+
+### Save a daily snapshot
+
+```bash
+polyterm monitor --format json --limit 50 --once \
+  > ~/polyterm-snapshots/markets-$(date +%Y%m%d).json
+```
+
+### Alert on high-confidence predictions
+
+```bash
+polyterm predict --format json \
+  | jq -r '.predictions[] | select(.confidence > 0.75) | .question' \
+  | while read market; do
+      echo "High-confidence prediction: $market"
+    done
+```
+
+### Find arbitrage and act on it
+
+```bash
+OPPS=$(polyterm arbitrage --format json | jq '.opportunities | length')
+echo "Found $OPPS arbitrage opportunities"
+```
+
+### Monitor smart money in real time
+
+```bash
+polyterm wallets --format json --type smart \
+  | jq '.wallets[] | {address, win_rate, total_volume}'
+```
+
+<Warning>
+  PolyTerm is a view-only analytics tool. It does not place trades on your behalf. Any automation you build on top of its JSON output must interface with Polymarket's trading API separately.
+</Warning>

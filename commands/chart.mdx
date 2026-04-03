@@ -1,0 +1,116 @@
+---
+title: "polyterm chart"
+description: "ASCII price history chart for a Polymarket market."
+---
+
+## Overview
+
+`polyterm chart` renders a price history visualization directly in your terminal. It first attempts to fetch CLOB price history from Polymarket's API for real market data; if that is unavailable, it falls back to locally stored price snapshots. When no history exists at all, it displays a flat line at the current price.
+
+You can view a full multi-row ASCII chart or a compact single-line sparkline.
+
+## Usage
+
+```bash
+polyterm chart [flags]
+```
+
+## Flags
+
+<ParamField path="--market" type="string">
+  Market ID or search term (e.g., `"bitcoin"`, `"trump"`). If omitted, PolyTerm prompts for input. When multiple markets match, PolyTerm lists them for selection.
+</ParamField>
+
+<ParamField path="--hours" type="number" default="24">
+  Number of hours of price history to display.
+</ParamField>
+
+<ParamField path="--width" type="number" default="50">
+  Width of the full chart in characters.
+</ParamField>
+
+<ParamField path="--height" type="number" default="12">
+  Height of the full chart in rows.
+</ParamField>
+
+<ParamField path="--sparkline" type="boolean" default="false">
+  Display a compact single-line sparkline instead of the full chart. Shows current price and percentage change alongside the spark.
+</ParamField>
+
+<ParamField path="--format" type="string" default="chart">
+  Output format. Accepted values: `chart`, `json`.
+
+  In `json` mode, PolyTerm returns a `prices` array of `{timestamp, price}` objects — useful for piping data to other tools.
+</ParamField>
+
+## Examples
+
+**Full chart for a bitcoin market over the default 24 hours:**
+
+```bash
+polyterm chart --market "bitcoin"
+```
+
+**Extend the window to 48 hours:**
+
+```bash
+polyterm chart -m "election" --hours 48
+```
+
+**Compact sparkline:**
+
+```bash
+polyterm chart -m "bitcoin" --sparkline
+```
+
+**Wider chart at 80 characters:**
+
+```bash
+polyterm chart -m "trump" --width 80 --height 15
+```
+
+**Export price data as JSON:**
+
+```bash
+polyterm chart -m "bitcoin" --format json
+```
+
+## Output
+
+**Full chart** renders an ASCII line chart with labeled Y-axis (probability as a percentage) and X-axis (time). Below the chart, PolyTerm shows:
+
+```
+Stats:
+  Current: 65.3%
+  High:    71.0%
+  Low:     59.8%
+  Change:  +5.5%
+```
+
+**Sparkline** renders a single line combining a 40-character spark with the current price and change:
+
+```
+Will BTC exceed $100k before May?
+  ▁▂▃▅▇▆▅▄▃▂▁▂▃▄▅▆▇▆▅▄▃▂▃▄▅▆▇▆▅▄▃▂▃▄▅▆ 65% (+5.5%)
+  Last 24h (38 data points)
+```
+
+**JSON** output structure:
+
+```json
+{
+  "success": true,
+  "market_id": "...",
+  "title": "...",
+  "hours": 24,
+  "data_points": 38,
+  "prices": [
+    { "timestamp": "2026-04-02T14:00:00", "price": 0.598 },
+    { "timestamp": "2026-04-03T14:00:00", "price": 0.653 }
+  ]
+}
+```
+
+<Note>
+  CLOB price history is fetched at varying granularity depending on the requested window: 1-minute intervals for ≤ 1 hour, 5-minute for ≤ 24 hours, and hourly for longer windows.
+</Note>

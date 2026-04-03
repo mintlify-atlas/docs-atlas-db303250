@@ -1,0 +1,109 @@
+---
+title: "15-Minute Crypto Markets"
+description: "Monitor BTC, ETH, SOL, and XRP 15-minute Polymarket prediction markets in real time."
+keywords: ["crypto markets", "15 minute", "bitcoin", "ethereum", "solana", "XRP", "prediction markets", "crypto trading"]
+---
+
+Polymarket runs short-term crypto prediction markets that resolve every 15 minutes. Each market asks whether a coin's price will be higher or lower at the end of the interval than it was at the start, resolved using Chainlink price feeds.
+
+`polyterm crypto15m` monitors these markets in real time, showing UP/DOWN probabilities, volume, liquidity, and time remaining for each active market.
+
+## Basic usage
+
+```bash
+# Monitor all 15-minute crypto markets (live, refreshes every 5 seconds)
+polyterm crypto15m
+
+# Filter to one cryptocurrency
+polyterm crypto15m -c BTC
+polyterm crypto15m -c ETH
+polyterm crypto15m -c SOL
+polyterm crypto15m -c XRP
+
+# Custom refresh interval (in seconds)
+polyterm crypto15m -c ETH --refresh 3
+
+# Run once and exit (no live loop)
+polyterm crypto15m --once
+
+# JSON output for scripting
+polyterm crypto15m --format json --once
+```
+
+### Supported cryptocurrencies
+
+| Symbol | Name |
+|---|---|
+| `BTC` | Bitcoin |
+| `ETH` | Ethereum |
+| `SOL` | Solana |
+| `XRP` | XRP |
+
+### What the display shows
+
+The live table includes:
+
+- **Crypto** — coin symbol
+- **Market** — market question (e.g., "Will BTC be above $95,000 at 3:15 PM?")
+- **UP / DOWN** — current YES/NO probabilities as percentages
+- **Volume** — 24-hour trading volume
+- **Liquidity** — available liquidity in the market
+- **Ends In** — time remaining until resolution
+
+<Note>
+15-minute markets are not always available via the Polymarket API. When no markets are found, PolyTerm falls back to showing other active crypto markets and provides direct Polymarket links so you can trade directly.
+</Note>
+
+## Interactive mode
+
+```bash
+polyterm crypto15m -i
+```
+
+Interactive mode shows the market table and then presents a menu with three actions:
+
+1. **Analyze a market for trading** — displays current UP/DOWN prices, 24h volume, liquidity, time remaining, and a scenario table for a $100 position on each side (shares, net profit after 2% fee, ROI, and a direct Polymarket link)
+2. **View order book depth** — shows bid/ask levels from the CLOB and calculates the spread
+3. **Refresh markets** — re-fetches the current table
+
+This is the fastest way to evaluate whether a 15M market is worth trading before heading to Polymarket to execute.
+
+## Getting direct Polymarket links
+
+```bash
+polyterm crypto15m --links
+```
+
+This prints direct URLs to Polymarket's crypto pages, organized by timeframe and by coin:
+
+**By timeframe:**
+
+| Interval | URL |
+|---|---|
+| 15 minutes | `https://polymarket.com/crypto/15M` |
+| Hourly | `https://polymarket.com/crypto/hourly` |
+| Daily | `https://polymarket.com/crypto/daily` |
+| Weekly | `https://polymarket.com/crypto/weekly` |
+
+**By cryptocurrency:**
+
+| Coin | URL |
+|---|---|
+| Bitcoin | `https://polymarket.com/crypto/bitcoin` |
+| Ethereum | `https://polymarket.com/crypto/ethereum` |
+| Solana | `https://polymarket.com/crypto/solana` |
+| XRP | `https://polymarket.com/crypto/xrp` |
+
+## Using crypto15m with Quick Trade
+
+After finding a market you want to trade, you can use `polyterm quicktrade` to get a detailed trade analysis before executing:
+
+```bash
+polyterm quicktrade -m "bitcoin" -a 200 -s yes
+```
+
+This gives you entry price, share count, profit/loss scenarios, ROI, breakeven price, expected value, and a direct Polymarket link — all calculated before you commit any capital. See [Trading Calculators](/features/calculators) for more detail on Quick Trade.
+
+<Warning>
+15-minute markets are high-risk due to the short timeframe and crypto price volatility. Use the position sizing and fee calculators to determine an appropriate position size before trading.
+</Warning>

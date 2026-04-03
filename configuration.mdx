@@ -1,0 +1,296 @@
+---
+title: "Configuration"
+description: "Configure PolyTerm settings via config.toml or the config command."
+---
+
+PolyTerm stores all settings in a single TOML file at `~/.polyterm/config.toml`. You can edit it directly or use the `polyterm config` command to read and write individual keys.
+
+## Config file location
+
+```text
+~/.polyterm/config.toml
+```
+
+The file is created with defaults on first launch. If the file is missing or corrupt, PolyTerm falls back to built-in defaults automatically.
+
+## Managing config with the CLI
+
+```bash
+# Show common settings in a summary table
+polyterm config
+
+# List all settings (every key and value)
+polyterm config --list
+
+# Read a single value
+polyterm config --get alerts.probability_threshold
+
+# Set a value
+polyterm config --set alerts.probability_threshold 10.0
+
+# Set multiple values at once
+polyterm config --set notifications.telegram.enabled true \
+                --set notifications.telegram.bot_token "YOUR_TOKEN"
+
+# Reset everything to defaults
+polyterm config --reset
+```
+
+<Tip>
+  Values are automatically cast to the correct type — `true`/`false` become booleans and numeric strings become numbers.
+</Tip>
+
+## Full config.toml example
+
+```toml
+[api]
+gamma_base_url = "https://gamma-api.polymarket.com"
+gamma_markets_endpoint = "/events"
+clob_rest_endpoint = "https://clob.polymarket.com"
+clob_endpoint = "wss://ws-live-data.polymarket.com"
+gamma_api_key = ""
+kalshi_api_key = ""
+kalshi_base_url = "https://trading-api.kalshi.com/trade-api/v2"
+
+[whale_tracking]
+min_whale_trade = 10000
+min_smart_money_win_rate = 0.70
+min_smart_money_trades = 10
+insider_alert_threshold = 70
+
+[arbitrage]
+min_spread = 0.025
+polymarket_fee = 0.02
+kalshi_fee = 0.007
+
+[notifications]
+desktop = true
+sound = false
+min_change = 5
+min_volume = 1000
+
+[notifications.telegram]
+enabled = false
+bot_token = ""
+chat_id = ""
+
+[notifications.discord]
+enabled = false
+webhook_url = ""
+
+[notifications.system]
+enabled = true
+
+[notifications.sound_file]
+enabled = true
+file = ""
+
+[alerts]
+probability_threshold = 10.0
+volume_threshold = 50.0
+check_interval = 60
+
+[display]
+refresh_rate = 2
+max_markets = 20
+use_colors = true
+
+[data_validation]
+max_market_age_hours = 24
+require_volume_data = true
+min_volume_threshold = 0.01
+reject_closed_markets = true
+enable_api_fallback = true
+```
+
+## Configuration reference
+
+### [api]
+
+API endpoint URLs. You generally don't need to change these unless Polymarket moves an endpoint.
+
+<ParamField path="gamma_base_url" type="string" default="https://gamma-api.polymarket.com">
+  Base URL for the Gamma Markets API. Used as the primary data source with volume information.
+</ParamField>
+
+<ParamField path="gamma_markets_endpoint" type="string" default="/events">
+  Endpoint path appended to `gamma_base_url`. The `/events` endpoint returns live markets with accurate volume data.
+</ParamField>
+
+<ParamField path="clob_rest_endpoint" type="string" default="https://clob.polymarket.com">
+  REST endpoint for the CLOB (Central Limit Order Book) API. Used for order book data and as a fallback when Gamma is unavailable.
+</ParamField>
+
+<ParamField path="clob_endpoint" type="string" default="wss://ws-live-data.polymarket.com">
+  WebSocket endpoint for real-time order book and trade data.
+</ParamField>
+
+<ParamField path="gamma_api_key" type="string" default="">
+  Optional Polymarket API key. Public endpoints work without authentication.
+</ParamField>
+
+<ParamField path="kalshi_api_key" type="string" default="">
+  Kalshi API key, required to enable cross-platform arbitrage scanning against Kalshi markets.
+</ParamField>
+
+### [whale_tracking]
+
+Thresholds that control which wallets and trades are flagged as whale or smart money activity.
+
+<ParamField path="min_whale_trade" type="number" default="10000">
+  Minimum trade size in USD to classify a wallet as a whale. Valid range: 100–10,000,000.
+</ParamField>
+
+<ParamField path="min_smart_money_win_rate" type="number" default="0.70">
+  Minimum win rate (0.0–1.0) for a wallet to be considered smart money. Default requires 70% win rate.
+</ParamField>
+
+<ParamField path="min_smart_money_trades" type="integer" default="10">
+  Minimum number of completed trades before a wallet is evaluated for smart money status. Valid range: 1–10,000.
+</ParamField>
+
+<ParamField path="insider_alert_threshold" type="integer" default="70">
+  Insider risk score (0–100) above which an alert is triggered. Higher values reduce false positives.
+</ParamField>
+
+### [arbitrage]
+
+Controls arbitrage detection sensitivity and fee assumptions.
+
+<ParamField path="min_spread" type="number" default="0.025">
+  Minimum profitable spread (as a decimal) to surface an opportunity. Default is 2.5%. Valid range: 0.001–1.0.
+</ParamField>
+
+<ParamField path="polymarket_fee" type="number" default="0.02">
+  Polymarket fee rate applied to winnings. Default is 2% (Polymarket's taker fee on winning positions).
+</ParamField>
+
+<ParamField path="kalshi_fee" type="number" default="0.007">
+  Kalshi fee rate used when calculating cross-platform arbitrage profitability. Default is 0.7%.
+</ParamField>
+
+<Note>
+  To enable Kalshi arbitrage scanning, pass `--include-kalshi` to `polyterm arbitrage` and set `api.kalshi_api_key` in your config.
+</Note>
+
+### [notifications]
+
+See the [Notifications](/notifications) page for full setup instructions.
+
+<ParamField path="notifications.telegram.enabled" type="boolean" default="false">
+  Enable Telegram notifications.
+</ParamField>
+
+<ParamField path="notifications.telegram.bot_token" type="string" default="">
+  Bot token from @BotFather.
+</ParamField>
+
+<ParamField path="notifications.telegram.chat_id" type="string" default="">
+  Your Telegram chat ID, obtainable via @userinfobot.
+</ParamField>
+
+<ParamField path="notifications.discord.enabled" type="boolean" default="false">
+  Enable Discord webhook notifications.
+</ParamField>
+
+<ParamField path="notifications.discord.webhook_url" type="string" default="">
+  Discord webhook URL created in your server's Integrations settings.
+</ParamField>
+
+<ParamField path="notifications.system.enabled" type="boolean" default="true">
+  Enable desktop (system) notifications via `plyer`. Supported on macOS, Linux, and Windows.
+</ParamField>
+
+<ParamField path="notifications.desktop" type="boolean" default="true">
+  Enable desktop notifications globally.
+</ParamField>
+
+<ParamField path="notifications.sound" type="boolean" default="false">
+  Enable sound alerts.
+</ParamField>
+
+### [alerts]
+
+<ParamField path="probability_threshold" type="number" default="10.0">
+  Minimum probability change (percentage points) that triggers an alert. Valid range: 0.1–100.0.
+</ParamField>
+
+<ParamField path="volume_threshold" type="number" default="50.0">
+  Minimum volume change (percentage) that triggers an alert. Valid range: 0.0–10,000.0.
+</ParamField>
+
+<ParamField path="check_interval" type="integer" default="60">
+  How often (in seconds) PolyTerm checks for alert conditions. Valid range: 5–3600.
+</ParamField>
+
+### [display]
+
+<ParamField path="refresh_rate" type="integer" default="2">
+  Screen refresh rate in seconds for live-updating views like `polyterm monitor`. Valid range: 1–60.
+</ParamField>
+
+<ParamField path="max_markets" type="integer" default="20">
+  Maximum number of markets displayed in list views. Valid range: 1–200.
+</ParamField>
+
+<ParamField path="use_colors" type="boolean" default="true">
+  Enable color output. Disable if your terminal doesn't support ANSI colors.
+</ParamField>
+
+### [data_validation]
+
+Controls how PolyTerm filters market data from the API.
+
+<ParamField path="max_market_age_hours" type="integer" default="24">
+  Markets with end dates older than this value (in hours) are rejected. Valid range: 1–720.
+</ParamField>
+
+<ParamField path="require_volume_data" type="boolean" default="true">
+  When `true`, markets without volume data are filtered out. Recommended to keep enabled for accurate analytics.
+</ParamField>
+
+<ParamField path="min_volume_threshold" type="number" default="0.01">
+  Minimum 24-hour volume in USD. Markets below this threshold are excluded. Valid range: 0.0–1,000,000.
+</ParamField>
+
+<ParamField path="reject_closed_markets" type="boolean" default="true">
+  Filter out closed markets from all results.
+</ParamField>
+
+<ParamField path="enable_api_fallback" type="boolean" default="true">
+  When `true`, PolyTerm falls back to the CLOB API if the Gamma API is unavailable.
+</ParamField>
+
+## Common configuration examples
+
+### Tighten whale detection
+
+```bash
+polyterm config --set whale_tracking.min_whale_trade 50000
+polyterm config --set whale_tracking.min_smart_money_win_rate 0.80
+```
+
+### Reduce alert noise
+
+```bash
+polyterm config --set alerts.probability_threshold 15.0
+polyterm config --set alerts.check_interval 120
+```
+
+### Show more markets by default
+
+```bash
+polyterm config --set display.max_markets 50
+polyterm config --set display.refresh_rate 5
+```
+
+### Relax data filtering for low-volume markets
+
+```bash
+polyterm config --set data_validation.require_volume_data false
+polyterm config --set data_validation.min_volume_threshold 0.001
+```
+
+<Warning>
+  Disabling `require_volume_data` may cause analytics features like whale detection and arbitrage scanning to produce inaccurate results on markets with no real trading activity.
+</Warning>

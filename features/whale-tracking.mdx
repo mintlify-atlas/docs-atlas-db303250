@@ -1,0 +1,145 @@
+---
+title: "Whale Tracking"
+description: "Detect high-volume traders, score potential insider activity, and track smart money flows."
+---
+
+Whale tracking identifies markets and wallets with unusually large position sizes. PolyTerm combines volume-based market detection with per-wallet insider scoring and smart money classification, all stored locally in SQLite so profiles accumulate over time.
+
+## What whale tracking does
+
+- **Volume-based market detection** — surfaces markets where 24-hour volume exceeds your configured threshold, flagging them as attracting whale-level capital.
+- **Insider scoring** — each wallet seen in trade data receives a 0–100 risk score based on signals like wallet age, average position size, and win rate.
+- **Smart money identification** — wallets with a win rate above 70% (configurable) and at least 10 completed trades are classified as smart money.
+
+## Commands
+
+### High-volume market detection
+
+```bash
+polyterm whales --hours 24 --min-amount 50000
+```
+
+Lists markets where total 24-hour volume meets or exceeds `--min-amount`. Each row shows the market title, dominant side (YES/NO/MIXED), last price, and total volume.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--hours N` | `24` | Look-back window in hours |
+| `--min-amount N` | `10000` | Minimum notional (USD) to include |
+| `--limit N` | `20` | Maximum rows to display |
+| `--market <id>` | none | Filter to a specific market |
+| `--format json` | `table` | Output as JSON |
+
+### Wallet-level tracking
+
+```bash
+# View top wallets by volume
+polyterm wallets --type whales
+
+# View smart money wallets (>70% win rate, ≥10 trades)
+polyterm wallets --type smart
+
+# View high-risk wallets
+polyterm wallets --type suspicious
+
+# Inspect a specific wallet
+polyterm wallets --analyze <wallet_address>
+
+# Add a wallet to your watchlist
+polyterm wallets --track <wallet_address>
+```
+
+<Note>
+Wallet features are **view-only**. PolyTerm never stores or requests private keys. You provide a wallet address; PolyTerm reads its on-chain activity.
+</Note>
+
+## Insider detection scoring
+
+Each wallet in the trade feed is assigned an insider risk score from 0 to 100. The score is composed of four sub-scores:
+
+| Signal | Max points | Details |
+|--------|-----------|---------|
+| Wallet age | 25 | Brand new wallets (under 1 day old) score 25; wallets under 7 days score 20 |
+| Average position size | 25 | Positions >$50k score 25; >$25k score 20; >$10k score 15 |
+| Win rate anomaly | 25 | >95% win rate scores 25; >85% scores 20; >75% scores 10 |
+| Few trades, high volume | 15 | Fewer than 10 trades with >$50k total volume adds 15 |
+
+**Risk levels:**
+
+| Score range | Level |
+|------------|-------|
+| 0–39 | Low |
+| 40–69 | Medium |
+| 70–100 | High |
+
+A per-trade check also fires alerts for specific signals — for example, a wallet under 3 days old placing a $10k+ first trade triggers an `insider_signal` alert automatically.
+
+## Smart money identification
+
+A wallet qualifies as smart money when both conditions are met:
+
+1. Win rate ≥ 70% (configurable via `whale_tracking.min_smart_money_win_rate`)
+2. At least 10 completed trades (configurable via `whale_tracking.min_smart_money_trades`)
+
+Smart money trades create `smart_money` alerts and feed directly into the [signal-based prediction engine](/features/predictions).
+
+## JSON output
+
+```bash
+polyterm whales --format json
+```
+
+Example output:
+
+```json
+{
+  "success": true,
+  "timestamp": "2026-04-03T12:00:00",
+  "min_amount": 50000,
+  "hours": 24,
+  "count": 8,
+  "total_volume": 2400000,
+  "trades": [
+    {
+      "market_id": "0xabc123",
+      "market_title": "Will the Fed cut rates in May?",
+      "outcome": "YES",
+      "price": 0.61,
+      "notional": 340000
+    }
+  ]
+}
+```
+
+Filter for markets over $100k volume with `jq`:
+
+```bash
+polyterm whales --format json | jq '.trades[] | select(.notional > 100000)'
+```
+
+## Configuration
+
+Thresholds live in `~/.polyterm/config.toml`:
+
+```toml
+[whale_tracking]
+min_whale_trade = 10000           # Minimum notional to classify as whale trade
+min_smart_money_win_rate = 0.70   # Minimum win rate for smart money label
+min_smart_money_trades = 10       # Minimum completed trades for smart money label
+```
+
+<Tip>
+Lower `min_whale_trade` if you want to surface smaller-scale whale activity in niche markets.
+</Tip>
+
+<Warning>
+Insider scores are statistical signals based on observable on-chain behavior. They do not constitute legal findings of insider trading.
+</Warning>
+
+<CardGroup cols={2}>
+  <Card title="Signal-based Predictions" icon="chart-line" href="/features/predictions">
+    Whale and smart money signals feed into the prediction engine.
+  </Card>
+  <Card title="Risk Assessment" icon="shield" href="/features/risk-assessment">
+    Combine whale data with market-level risk scoring.
+  </Card>
+</CardGroup>

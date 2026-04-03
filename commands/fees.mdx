@@ -1,0 +1,105 @@
+---
+title: "polyterm fees"
+description: "Fee and slippage calculator for Polymarket trades."
+---
+
+## Overview
+
+`polyterm fees` breaks down the true cost of a trade before you execute it. It shows Polymarket's fee structure, calculates the taker fee on your specific trade, estimates gas, and — when you supply a market identifier — fetches the live order book to simulate slippage across price levels.
+
+**Polymarket fee structure:**
+
+| Order type | Fee |
+| --- | --- |
+| Maker (limit order that adds liquidity) | 0% |
+| Taker (market order that takes liquidity) | 2% on winnings only |
+| Gas (Polygon network) | ~$0.01 per transaction |
+
+The fee is charged on your gross profit, not on the amount you invest. If you lose, you pay no fee.
+
+## Usage
+
+```bash
+polyterm fees [flags]
+```
+
+## Flags
+
+<ParamField path="--amount" type="number">
+  Trade amount in USD. Must be greater than zero. If omitted alongside `--price`, PolyTerm enters interactive mode.
+</ParamField>
+
+<ParamField path="--price" type="number">
+  Market price as a decimal between `0.01` and `0.99`. Enter the YES price regardless of which side you are trading.
+</ParamField>
+
+<ParamField path="--market" type="string">
+  Market ID or search term. When provided, PolyTerm fetches the live order book and adds a slippage analysis section showing best price, average fill price, and slippage percentage for your order size.
+</ParamField>
+
+<ParamField path="--side" type="string" default="buy">
+  Trade side. Accepted values: `buy` (buying YES shares), `sell` (buying NO shares). Affects how the order book is read for slippage.
+</ParamField>
+
+<ParamField path="--interactive" type="boolean" default="false">
+  Launch guided prompts for all inputs.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepted values: `table`, `json`.
+</ParamField>
+
+## Examples
+
+**Calculate fees on a $100 buy at a price of 0.65:**
+
+```bash
+polyterm fees --amount 100 --price 0.65
+```
+
+**Calculate fees and slippage for a $1,000 trade on a specific market:**
+
+```bash
+polyterm fees -a 1000 -p 0.50 --market "bitcoin"
+```
+
+**Analyze fees for buying NO (selling YES):**
+
+```bash
+polyterm fees --amount 200 --price 0.70 --side sell
+```
+
+**Output as JSON:**
+
+```bash
+polyterm fees --amount 500 --price 0.60 --format json
+```
+
+**Use interactive mode:**
+
+```bash
+polyterm fees -i
+```
+
+## Breakeven price
+
+Because the 2% taker fee applies only to winnings, your breakeven exit price is slightly above your entry price. The exact formula is:
+
+```
+breakeven = entry_price / (0.98 + 0.02 × entry_price)
+```
+
+For example, at an entry price of `0.65`, the breakeven is approximately `0.6633`.
+
+## Slippage analysis
+
+When you pass `--market`, PolyTerm fetches the live CLOB order book and simulates filling your order across available price levels. The output shows:
+
+- **Best price** — top of book on your side
+- **Average fill price** — volume-weighted average across all fills needed for your order size
+- **Slippage** — percentage difference between the best price and your average fill price
+- **Liquidity warning** — shown when the order book cannot fully fill your order
+
+<Warning>
+  Large orders on low-liquidity markets can experience significant slippage. Consider splitting large orders or using limit orders (maker) to pay 0% fees.
+</Warning>

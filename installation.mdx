@@ -1,0 +1,121 @@
+---
+title: "Installation"
+description: "Install PolyTerm on macOS, Linux, or Windows. Requires Python 3.8+."
+---
+
+## Requirements
+
+- Python 3.8 or higher
+- pipx (recommended) or pip
+
+Check your Python version:
+
+```bash
+python3 --version
+```
+
+## Install methods
+
+<Tabs>
+  <Tab title="pipx (recommended)">
+    pipx installs PolyTerm in an isolated environment so it doesn't conflict with other Python packages.
+
+    ```bash
+    pipx install polyterm
+    ```
+
+    If pipx is not installed:
+
+    ```bash
+    # macOS
+    brew install pipx && pipx ensurepath
+
+    # Linux / WSL
+    pip install --user pipx && pipx ensurepath
+    ```
+  </Tab>
+  <Tab title="pip">
+    ```bash
+    pip install polyterm
+    ```
+
+    <Tip>Use a virtual environment to avoid dependency conflicts.</Tip>
+  </Tab>
+  <Tab title="One-line installer">
+    For macOS (requires Homebrew and pipx):
+
+    ```bash
+    curl -sSL https://raw.githubusercontent.com/NYTEMODEONLY/polyterm/main/install.sh | bash
+    ```
+
+    This script checks for pipx, installs it if missing, then installs PolyTerm.
+  </Tab>
+  <Tab title="From source">
+    <Steps>
+      <Step title="Clone the repository">
+        ```bash
+        git clone https://github.com/NYTEMODEONLY/polyterm.git
+        cd polyterm
+        ```
+      </Step>
+      <Step title="Create a virtual environment">
+        ```bash
+        python -m venv .venv
+        source .venv/bin/activate   # Windows: .venv\Scripts\activate
+        ```
+      </Step>
+      <Step title="Install in editable mode">
+        ```bash
+        pip install -e .
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Verify the installation
+
+```bash
+polyterm --help
+```
+
+You should see the list of available commands. Then launch the TUI:
+
+```bash
+polyterm
+```
+
+## Upgrading
+
+<CodeGroup>
+```bash pipx
+pipx upgrade polyterm
+```
+```bash pip
+pip install --upgrade polyterm
+```
+```bash In-app
+polyterm update
+```
+</CodeGroup>
+
+You can also press `u` from the TUI main menu when an update is available.
+
+## Uninstalling
+
+<CodeGroup>
+```bash pipx
+pipx uninstall polyterm
+```
+```bash pip
+pip uninstall polyterm
+```
+</CodeGroup>
+
+<Note>
+  PolyTerm stores your data in `~/.polyterm/`. Uninstalling the package does not delete this directory. Remove it manually if you want a clean slate:
+
+  ```bash
+  rm -rf ~/.polyterm/
+  ```
+</Note>

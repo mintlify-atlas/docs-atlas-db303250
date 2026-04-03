@@ -1,0 +1,217 @@
+---
+title: "TUI Guide"
+description: "Navigate PolyTerm's interactive terminal interface with 73+ screens and keyboard shortcuts."
+---
+
+PolyTerm's interactive Terminal User Interface (TUI) gives you access to all 73+ screens from a single menu-driven interface — no flags or subcommands required.
+
+## Launching the TUI
+
+Run `polyterm` with no arguments:
+
+```bash
+polyterm
+```
+
+### First-time tutorial
+
+On your first launch, PolyTerm guides you through an interactive tutorial covering:
+
+- How prediction markets work
+- Understanding prices and probabilities
+- Tracking whales and smart money
+- Finding arbitrage opportunities
+
+You can skip the tutorial and return to it anytime by pressing `t` from the main menu.
+
+## Main menu layout
+
+The main menu spans two pages. Use `m`/`+` to advance and `b`/`-` to go back.
+
+```text
+Page 1:                                  Page 2:
+1/mon  = monitor     9/arb  = arbitrage  d   = dashboard      t   = tutorial
+2/l    = live mon   10/pred = predictions sim = simulate       g   = glossary
+3/w    = whales     11/wal  = wallets    ch  = chart           cmp = compare
+4      = watch      12/alert= alerts     sz  = size            rec = recent
+5/a    = analytics  13/ob   = orderbook  pa  = pricealert      cal = calendar
+6/p    = portfolio  14/risk = risk       fee = fees            st  = stats
+7/e    = export     15/follow = copy     sr  = search          nt  = notes
+8/s    = settings   16/parlay = parlay   pr  = presets         sent= sentiment
+                    17/bm   = bookmarks  corr= correlate       dp  = depth
+                                         ex  = exitplan        tr  = trade
+c15 = 15m crypto     mw  = my wallet     qt  = quick trade
+hot = hot markets    pnl = profit/loss    u   = quick update
+nr  = negrisk arb    cl  = clusters      rw  = rewards
+nw  = news           tl  = timeline      an  = analyze
+                     jn  = journal
+
+h/? = help           m/+ = next page      q   = quit
+```
+
+## Navigation
+
+- **Numbers** — press `1`–`17` for numbered menu items
+- **Shortcuts** — type the abbreviation shown next to each feature (e.g., `arb` for arbitrage)
+- **Pagination** — press `m` or `+` to go to the next page, `b` or `-` to go back
+- **Help** — press `h` or `?` to open documentation
+- **Tutorial** — press `t` to launch the interactive tutorial
+- **Glossary** — press `g` for prediction market terminology
+- **Quit** — press `q` to exit
+
+## Version checking and updates
+
+PolyTerm checks for updates automatically each time the menu loads. When an update is available, the menu header shows the new version:
+
+```text
+Main Menu
+PolyTerm v0.9.0 → Update Available: v0.9.1
+```
+
+Press `u` to install the update without leaving the terminal.
+
+<Tip>
+  The update check is cached so it doesn't block the menu on every display.
+</Tip>
+
+## Global controls
+
+| Key | Action |
+|-----|--------|
+| `Ctrl+C` | Stop the current operation and return to the menu |
+| `Enter` | Return to the main menu from any screen |
+| `h` / `?` | Open help documentation |
+| `q` | Quit PolyTerm |
+
+## Keyboard shortcut reference
+
+<AccordionGroup>
+  <Accordion title="Core features (1–17)">
+
+| Key | Screen |
+|-----|--------|
+| `1` / `m` / `mon` | Monitor Markets |
+| `2` / `l` | Live Monitor |
+| `3` / `w` | Whale Activity |
+| `4` | Watch Market |
+| `5` / `a` | Market Analytics |
+| `6` / `p` | Portfolio |
+| `7` / `e` | Export Data |
+| `8` / `s` | Settings |
+| `9` / `arb` | Arbitrage Scanner |
+| `10` / `pred` | Signal-based Predictions |
+| `11` / `wal` | Wallet Tracking |
+| `12` / `alert` | Alert Management |
+| `13` / `ob` | Order Book |
+| `14` / `risk` | Risk Assessment |
+| `15` / `follow` | Copy Trading |
+| `16` / `parlay` | Parlay Calculator |
+| `17` / `bm` | Bookmarks |
+
+  </Accordion>
+  <Accordion title="Tools & calculators">
+
+| Key | Screen |
+|-----|--------|
+| `d` | Dashboard |
+| `sim` | Simulate P&L |
+| `sz` | Position Size Calculator |
+| `fee` | Fee Calculator |
+| `pa` | Price Alerts |
+| `cal` | Market Calendar |
+| `pnl` | Profit/Loss |
+| `qt` | Quick Trade |
+| `mw` | My Wallet |
+| `c15` | 15-Minute Crypto |
+
+  </Accordion>
+  <Accordion title="Research & analysis">
+
+| Key | Screen |
+|-----|--------|
+| `ch` | Price Charts |
+| `cmp` | Compare Markets |
+| `st` | Market Statistics |
+| `sr` | Advanced Search |
+| `rec` | Recent Markets |
+| `nt` | Market Notes |
+| `hot` | Hot Markets |
+| `sent` | Sentiment |
+| `corr` | Correlate |
+| `dp` | Depth |
+| `an` | Analyze |
+| `tl` | Timeline |
+| `jn` | Journal |
+| `pr` | Presets |
+| `ex` | Exit Plan |
+| `tr` | Trade |
+
+  </Accordion>
+  <Accordion title="Advanced analytics">
+
+| Key | Screen |
+|-----|--------|
+| `nr` | NegRisk Arbitrage |
+| `cl` | Wallet Clusters |
+| `rw` | Rewards Estimator |
+| `nw` | News |
+
+  </Accordion>
+  <Accordion title="Learning">
+
+| Key | Screen |
+|-----|--------|
+| `t` | Tutorial |
+| `g` | Glossary |
+
+  </Accordion>
+  <Accordion title="Navigation & global">
+
+| Key | Action |
+|-----|--------|
+| `m` / `+` | Next menu page |
+| `b` / `-` | Previous menu page |
+| `u` | Quick update |
+| `h` / `?` | Help |
+| `q` | Quit |
+| `Ctrl+C` | Stop current operation |
+| `Enter` | Return to main menu |
+
+  </Accordion>
+</AccordionGroup>
+
+## Tips & tricks
+
+### Recommended starting workflow
+
+<Steps>
+  <Step title="Open the dashboard">
+    Press `d` for a quick overview of top markets, bookmarks, active alerts, and followed wallet activity.
+  </Step>
+  <Step title="Browse top markets">
+    Press `m` (or `1`) to open the market monitor. Use `Ctrl+C` to stop and return to the menu.
+  </Step>
+  <Step title="Bookmark interesting markets">
+    Press `17` or `bm` to open bookmarks and save markets for quick access.
+  </Step>
+  <Step title="Set price alerts">
+    Press `pa` to configure price threshold notifications that persist across sessions.
+  </Step>
+  <Step title="Check the calendar">
+    Press `cal` to view upcoming market resolutions filtered by date and category.
+  </Step>
+</Steps>
+
+### Skip the TUI for scripting
+
+Every feature is also available as a direct CLI command. Use `--format json` with `--once` for single-snapshot output suitable for piping to `jq` or other tools:
+
+```bash
+polyterm monitor --format json --limit 10 --once | jq '.markets[]'
+polyterm arbitrage --format json | jq '.opportunities[]'
+polyterm predict --format json --min-confidence 0.7
+```
+
+<Note>
+  TUI screen errors return you to the main menu rather than crashing the entire interface.
+</Note>

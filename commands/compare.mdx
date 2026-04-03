@@ -1,0 +1,83 @@
+---
+title: "polyterm compare"
+description: "Side-by-side comparison of multiple Polymarket markets."
+---
+
+## Overview
+
+`polyterm compare` places up to four markets in a single table so you can evaluate price, volume, liquidity, and recent price movement at a glance. It also checks for pricing relationships between the markets — such as inverse pairs that should sum to 100%, or combined probabilities that suggest an arbitrage opportunity.
+
+## Usage
+
+```bash
+polyterm compare [flags]
+```
+
+## Flags
+
+<ParamField path="--markets" type="string">
+  Market ID or search term. Pass this flag multiple times to specify each market (e.g., `-m "bitcoin 100k" -m "bitcoin 90k"`). Minimum 2, maximum 4 markets. If omitted, PolyTerm enters interactive mode.
+</ParamField>
+
+<ParamField path="--hours" type="number" default="24">
+  Hours of price history to use for the change and trend columns.
+</ParamField>
+
+<ParamField path="--interactive" type="boolean" default="false">
+  Launch guided prompts to search and select markets one at a time, with a preview of each result before you add it.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepted values: `table`, `json`.
+</ParamField>
+
+## Examples
+
+**Compare two Bitcoin price markets:**
+
+```bash
+polyterm compare -m "bitcoin 100k" -m "bitcoin 90k"
+```
+
+**Compare three markets over the last 48 hours:**
+
+```bash
+polyterm compare -m "trump" -m "biden" -m "harris" --hours 48
+```
+
+**Build the comparison interactively:**
+
+```bash
+polyterm compare -i
+```
+
+**Output as JSON:**
+
+```bash
+polyterm compare -m "bitcoin 100k" -m "bitcoin 90k" --format json
+```
+
+## Output
+
+**Main comparison table** — one row per market with: title, current YES price, price change over the selected window (color-coded green/red), an ASCII sparkline of recent price movement, and total volume.
+
+**Detailed metrics table** — a transposed view with each market as a column and these rows: current price, change over the window, volume, liquidity, and number of stored data points.
+
+**Price analysis** — shown when at least two markets have price history:
+
+- Combined probability (sum of all markets' current prices)
+- Spread between the two markets when comparing exactly two
+- An inverse relationship note when two markets sum to near 100%
+- An arbitrage note when combined probability is below 95% or above 105%
+
+Example:
+
+```
+Combined probability: 97%
+Spread: 15.2%
+These markets appear inversely related (sum near 100%)
+```
+
+<Note>
+  Price history for the trend sparkline and change columns comes from the local PolyTerm database. Markets must have been viewed or monitored previously for history to appear. Without history, the sparkline shows a flat line and change values default to 0%.
+</Note>

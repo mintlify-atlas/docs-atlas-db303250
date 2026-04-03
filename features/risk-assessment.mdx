@@ -1,0 +1,158 @@
+---
+title: "Risk Assessment"
+description: "Score markets A–F based on resolution clarity, liquidity, volume quality, spread, and category risk."
+---
+
+The risk assessment command evaluates a market across six weighted factors and produces a letter grade from A (low risk) to F (very high risk). Use it to quickly identify markets with ambiguous resolution rules, thin liquidity, or suspicious volume before committing capital.
+
+## Command
+
+```bash
+polyterm risk --market "bitcoin"
+polyterm risk -m 0xabc123...
+```
+
+You can pass a search term or a market ID. If multiple markets match, PolyTerm prompts you to select one interactively.
+
+Running `polyterm risk` without `--market` also prompts for input.
+
+## The A–F grading scale
+
+| Grade | Score range | Meaning |
+|-------|------------|---------|
+| A | 0–20 | Low risk — clear resolution, good liquidity |
+| B | 21–35 | Moderate-low risk — generally safe with minor concerns |
+| C | 36–50 | Moderate risk — some concerns, trade with caution |
+| D | 51–70 | High risk — multiple concerns, proceed carefully |
+| F | 71–100 | Very high risk — consider avoiding this market |
+
+The overall score is a weighted average of six factor scores, each rated 0–100 (higher = riskier).
+
+## Risk factors and weights
+
+### Resolution clarity (25%)
+
+Examines the market question, description, and resolution source for signals that could make the outcome ambiguous:
+
+- **Subjective language** — words like "effectively," "significant," "largely," or "consensus" each add risk. Three or more subjective terms adds 40 points to this factor.
+- **No clear resolution source** — no mention of official, government, API-verifiable, or data-backed criteria adds 25 points.
+- **Specific numeric criteria** — dates, percentages, or dollar values reduce risk by 10 points.
+
+### Liquidity (20%)
+
+Scores based on total liquidity (USD) in the market:
+
+| Liquidity | Score |
+|-----------|-------|
+| ≥ $500k | 0 — Excellent |
+| $100k–$499k | 15 — Good |
+| $50k–$99k | 30 — Moderate |
+| $10k–$49k | 50 — Low |
+| $1k–$9k | 70 — Very low |
+| < $1k | 90 — Minimal |
+
+### Time risk (15%)
+
+Markets with longer resolution timelines lock up your capital and expose it to more uncertainty:
+
+| Days remaining | Score |
+|----------------|-------|
+| ≤ 1 day | 10 |
+| 2–7 days | 15 |
+| 8–30 days | 25 |
+| 31–90 days | 40 |
+| 91–365 days | 60 |
+| > 365 days | 80 |
+| No end date | 50 |
+
+### Volume quality (15%)
+
+Checks the ratio of 24-hour volume to total liquidity. A very high ratio can indicate wash trading:
+
+| Volume/liquidity ratio | Score |
+|------------------------|-------|
+| > 5× | 85 — Possible wash trading |
+| 2×–5× | 60 — Elevated |
+| 0.5×–2× | 20 — Healthy |
+| 0.1×–0.5× | 30 — Low activity |
+| < 0.1× | 45 — Very low activity |
+
+### Spread (15%)
+
+A wide bid-ask spread increases your cost of entry and exit:
+
+| Spread | Score |
+|--------|-------|
+| ≤ 1% | 0 — Very tight |
+| 1–2% | 15 — Good |
+| 2–5% | 35 — Moderate |
+| 5–10% | 55 — Wide |
+| > 10% | 80 — Very wide |
+
+### Category risk (10%)
+
+Some categories have higher historical rates of UMA oracle disputes:
+
+| Category | Score | Examples |
+|----------|-------|---------|
+| High-dispute | 60 | Politics, legal, regulatory, media, social |
+| Low-dispute | 15 | Sports, crypto, finance, weather, science |
+| Other | 35 | Average |
+
+## Using risk scores in your trading decisions
+
+**Before entering a trade:**
+
+1. Run `polyterm risk -m "<market name>"` to get a grade.
+2. Review the factor breakdown — a C grade driven entirely by time risk is very different from a C grade driven by resolution clarity.
+3. Check warnings for specific red flags (e.g., "Resolution criteria may be subjective").
+4. Read the recommendations for actionable steps (e.g., "Use limit orders to avoid paying the spread").
+
+**Integrating with other features:**
+
+- Pair risk assessment with [market monitoring](/features/market-monitoring) — filter out markets graded D or F from your watchlist.
+- Run risk assessment on markets flagged by the [arbitrage scanner](/features/arbitrage) before executing — a high spread score (factor) on an "intra-market arbitrage" hit suggests the spread may simply reflect illiquidity rather than a genuine opportunity.
+- Use the [order book analysis](/features/order-book) to verify the liquidity factor independently with live depth data.
+
+## JSON output
+
+```bash
+polyterm risk -m "bitcoin" --format json
+```
+
+Example output:
+
+```json
+{
+  "success": true,
+  "assessment": {
+    "market_id": "0xabc123",
+    "market_title": "Will BTC exceed $100k by end of 2026?",
+    "overall_grade": "B",
+    "overall_score": 28,
+    "factors": {
+      "resolution_clarity": { "score": 15, "weight": 0.25, "reason": "Has specific numeric criteria" },
+      "liquidity":          { "score": 15, "weight": 0.20, "reason": "Good liquidity ($120,000)" },
+      "time_risk":          { "score": 60, "weight": 0.15, "reason": "Long-term (273 days)" },
+      "volume_quality":     { "score": 20, "weight": 0.15, "reason": "Healthy volume/liquidity ratio (0.8x)" },
+      "spread":             { "score": 15, "weight": 0.15, "reason": "Good spread (1.8%)" },
+      "category_risk":      { "score": 15, "weight": 0.10, "reason": "Lower dispute rate in crypto category" }
+    },
+    "warnings": [],
+    "recommendations": ["Market appears relatively safe to trade"]
+  }
+}
+```
+
+<Tip>
+A score of 0 in any individual factor is genuinely good — it means that factor contributes no risk. Focus your attention on factors with scores above 50.
+</Tip>
+
+<CardGroup cols={2}>
+  <Card title="Market Monitoring" icon="activity" href="/features/market-monitoring">
+    Filter high-risk markets from your live monitor view.
+  </Card>
+  <Card title="Arbitrage Scanner" icon="arrows-left-right" href="/features/arbitrage">
+    Verify arbitrage opportunities against spread and liquidity risk scores.
+  </Card>
+</CardGroup>

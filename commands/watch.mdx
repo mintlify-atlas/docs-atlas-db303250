@@ -1,0 +1,93 @@
+---
+title: "polyterm watch"
+description: "Monitor a single Polymarket market and receive alerts when probability or volume moves beyond your thresholds."
+---
+
+## Overview
+
+`polyterm watch` polls a specific market at a configurable interval and fires an alert whenever the YES probability or 24-hour volume changes by more than a set percentage from its baseline at the time watching started. Use it to stay informed about a market you care about without monitoring the full feed.
+
+You can identify the market by passing a Polymarket market ID directly, or by providing a search term. When a search term matches multiple markets, PolyTerm shows a numbered list and prompts you to select one.
+
+## Usage
+
+```bash
+polyterm watch --market <id_or_search_term> [flags]
+```
+
+## Flags
+
+<ParamField path="--market" type="string" required>
+  Market ID or search term to watch. PolyTerm first tries to look up the value as a direct market ID. If that fails, it runs a search and shows you the closest matches to choose from.
+</ParamField>
+
+<ParamField path="--threshold" type="number" default="10.0">
+  Probability change threshold in percentage points. An alert fires when the YES probability moves by more than this amount from its baseline value.
+</ParamField>
+
+<ParamField path="--volume-threshold" type="number" default="50.0">
+  Volume change threshold as a percentage. An alert fires when the 24-hour volume increases or decreases by more than this amount relative to the baseline.
+</ParamField>
+
+<ParamField path="--interval" type="number" default="60">
+  How often to check the market, in seconds.
+</ParamField>
+
+<ParamField path="--notify" type="boolean" default="false">
+  Enable system-level desktop notifications in addition to terminal output when an alert fires.
+</ParamField>
+
+## Examples
+
+**Watch a market by ID with default thresholds:**
+
+```bash
+polyterm watch --market 0x1234abcd
+```
+
+**Alert when probability shifts by more than 5 percentage points:**
+
+```bash
+polyterm watch --market 0x1234abcd --threshold 5
+```
+
+**Check every 30 seconds instead of every minute:**
+
+```bash
+polyterm watch --market 0x1234abcd --threshold 5 --interval 30
+```
+
+**Search for a market by keyword:**
+
+```bash
+polyterm watch --market "bitcoin price"
+```
+
+**Tight thresholds with fast polling and desktop notifications:**
+
+```bash
+polyterm watch --market 0x1234abcd --threshold 3 --volume-threshold 20 --interval 15 --notify
+```
+
+## Output
+
+When the command starts, PolyTerm confirms which market it found and prints the active thresholds:
+
+```
+Searching for market: 0x1234abcd
+
+Watching: Will BTC exceed $100k before May?
+Probability threshold: 5.0%
+Volume threshold: 50.0%
+Check interval: 60s
+```
+
+When a threshold is crossed, PolyTerm prints an alert line in the terminal (and a desktop notification if `--notify` was used). Press `Ctrl+C` to stop watching.
+
+<Tip>
+  If your search term matches multiple markets, PolyTerm lists them and prompts you with "Select market number". You can avoid the prompt on subsequent runs by copying the market ID from the selection list and using it directly with `--market`.
+</Tip>
+
+<Note>
+  System notifications via `--notify` require OS-level notification support. On Linux this uses the desktop notification daemon; on macOS it uses the system notification center. No additional configuration is needed beyond passing the flag.
+</Note>

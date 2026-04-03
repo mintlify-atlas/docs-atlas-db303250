@@ -1,0 +1,149 @@
+---
+title: "Market Monitoring"
+description: "Real-time market tracking with live probability updates, volume quality indicators, and sorting."
+---
+
+The `polyterm monitor` command streams live Polymarket data directly to your terminal. Probability changes are color-coded as they arrive, and an optional wash trade indicator flags markets with suspicious volume patterns.
+
+## Commands
+
+### Continuous monitor
+
+```bash
+polyterm monitor
+```
+
+Starts a live-updating table that refreshes every 5 seconds by default. Press `Ctrl+C` to stop.
+
+### One-shot output
+
+```bash
+polyterm monitor --once
+```
+
+Fetches the current market list once, prints it, and exits. Useful in scripts.
+
+### Dedicated terminal window
+
+```bash
+polyterm live-monitor
+```
+
+Opens a full-screen live monitor in its own terminal window, leaving your main session free.
+
+### Quick overview
+
+```bash
+polyterm dashboard
+```
+
+Prints a compact summary of current market activity — volume leaders, recent movers, and active alerts.
+
+### Hot/trending markets
+
+```bash
+polyterm hot
+```
+
+Shows markets ranked by 24-hour volume, highlighting the most actively traded events.
+
+### Watch a single market
+
+```bash
+polyterm watch <market_id> --threshold 5 --interval 30
+```
+
+Polls a specific market every `--interval` seconds (default 60) and fires an alert when the probability moves more than `--threshold` percentage points.
+
+## Flags
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--limit N` | `20` | Maximum number of markets to display |
+| `--sort volume\|probability\|recent` | none | Sort order for the market list |
+| `--format json` | `table` | Output as JSON instead of a table |
+| `--once` | off | Fetch once and exit |
+| `--refresh N` | `5` | Seconds between refreshes |
+| `--category` | none | Filter by category (e.g. `politics`, `crypto`, `sports`) |
+| `--show-quality` | off | Add a volume quality column |
+
+## Sorting
+
+```bash
+# Highest 24-hour volume first
+polyterm monitor --sort volume
+
+# Highest YES probability first
+polyterm monitor --sort probability
+
+# Soonest resolution first
+polyterm monitor --sort recent
+```
+
+## Color-coded probabilities
+
+Probability values update in place and change color based on direction:
+
+- **Green** — probability moved up since the last refresh
+- **Red** — probability moved down
+- **White/dim** — no change or insufficient history
+
+## Volume quality indicators
+
+Pass `--show-quality` to add a **Quality** column that runs a quick wash-trade check on each market's 24-hour volume-to-liquidity ratio:
+
+| Indicator | Meaning |
+|-----------|---------|
+| `OK` (green) | Volume looks organic |
+| `?` (yellow) | Elevated ratio — proceed with caution |
+| `!` (red) | Very high ratio — possible wash trading |
+
+<Note>
+Volume quality is a heuristic signal, not a guarantee. Always verify market activity independently before trading.
+</Note>
+
+## JSON output
+
+All monitor commands support `--format json` for scripting and automation:
+
+```bash
+polyterm monitor --format json --limit 5 --once
+```
+
+Example output structure:
+
+```json
+{
+  "success": true,
+  "timestamp": "2026-04-03T12:00:00",
+  "count": 5,
+  "markets": [
+    {
+      "id": "0xabc123",
+      "title": "Will Bitcoin exceed $100k by end of 2026?",
+      "probability": 0.62,
+      "volume_24h": 480000,
+      "end_date": "2026-12-31T23:59:59Z"
+    }
+  ]
+}
+```
+
+Pipe to `jq` to filter results:
+
+```bash
+polyterm monitor --format json --once | jq '.markets[] | select(.probability > 0.8)'
+```
+
+<Tip>
+Combine `--category crypto --sort volume` to quickly find the most actively traded crypto markets right now.
+</Tip>
+
+<CardGroup cols={2}>
+  <Card title="Whale Tracking" icon="fish" href="/features/whale-tracking">
+    Detect high-volume traders and insider activity signals.
+  </Card>
+  <Card title="Order Book Analysis" icon="chart-bar" href="/features/order-book">
+    Inspect live bid/ask depth for markets you're monitoring.
+  </Card>
+</CardGroup>

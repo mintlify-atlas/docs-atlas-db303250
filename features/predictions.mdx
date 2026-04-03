@@ -1,0 +1,147 @@
+---
+title: "Signal-based Predictions"
+description: "Multi-factor market predictions using price momentum, volume acceleration, whale behavior, and technical indicators."
+---
+
+The prediction engine aggregates multiple observable market signals into a directional forecast and confidence score. Every analysis step is deterministic and auditable — no black box.
+
+<Note>
+PolyTerm's predictions are **signal-based**, not AI or machine learning. There is no language model, no neural network, and no trained classifier. Each signal is a straightforward calculation applied to live market data. The term "AI predictions" was retired in v0.9.0 to reflect this accurately.
+</Note>
+
+## Commands
+
+### Predict top markets
+
+```bash
+polyterm predict --limit 10 --horizon 24
+```
+
+Generates predictions for the top 10 markets by volume over a 24-hour forecast horizon.
+
+### Predict a specific market
+
+```bash
+polyterm predict --market <market_id>
+```
+
+Fetches live data for a single market and runs all six signals against it.
+
+### Filter by confidence
+
+```bash
+polyterm predict --min-confidence 0.7
+```
+
+Only shows predictions where the aggregated confidence score is at least 70%.
+
+### JSON output
+
+```bash
+polyterm predict --format json
+```
+
+Example output:
+
+```json
+{
+  "success": true,
+  "timestamp": "2026-04-03T12:00:00",
+  "horizon_hours": 24,
+  "count": 10,
+  "predictions": [
+    {
+      "market_id": "0xabc123",
+      "market_title": "Will BTC close above $90k this week?",
+      "direction": "bullish",
+      "probability_change": 4.2,
+      "confidence": 0.73,
+      "horizon_hours": 24,
+      "signal_count": 5,
+      "signal_summary": { "bullish": 3, "bearish": 1, "neutral": 1 },
+      "signals": [...]
+    }
+  ],
+  "accuracy_stats": {
+    "total_predictions": 0,
+    "accuracy": 0.0
+  }
+}
+```
+
+Filter for high-confidence bullish predictions:
+
+```bash
+polyterm predict --format json | jq '.predictions[] | select(.confidence > 0.7 and .direction == "bullish")'
+```
+
+## The 6 signals
+
+Each signal produces a direction (bullish / bearish / neutral), a strength (0–1), and a confidence score (0–1). The engine combines them using fixed weights.
+
+### 1. Price momentum (weight: 25%)
+
+Calculated from recent price change data: 1-day, 1-week, and 1-month percentage moves are combined with weights of 0.5, 0.35, and 0.15 respectively. A weighted momentum above +2% is bullish; below −2% is bearish.
+
+### 2. Volume acceleration (weight: 15%)
+
+Compares recent 24-hour volume against an estimated daily average derived from total volume. High volume paired with upward price movement is bullish; high volume with downward movement is bearish.
+
+### 3. Whale behavior (weight: 20%)
+
+Looks at large trades (≥$10k notional) in the past 24 hours for the target market. If whale buy volume exceeds sell volume by more than 20%, the signal is bullish. Confidence scales with total whale volume in the market.
+
+### 4. Smart money positioning (weight: 25%)
+
+Queries wallets with ≥70% win rate and ≥10 trades. Their net buy/sell bias in the target market drives this signal. Smart money carries higher confidence because of the historical win rate backing.
+
+### 5. RSI / technical (weight: 5%)
+
+Computes a 14-period RSI from market snapshots. RSI above 70 is bearish (overbought); RSI below 30 is bullish (oversold). When live price history is unavailable from snapshots, a simplified version checks whether the current price is above 85% or below 15% probability.
+
+### 6. Time to resolution
+
+Time to resolution influences the overall prediction horizon context — markets resolving soon have less time for the signal to play out, which is factored into how the engine frames the forecast.
+
+## Signal weights
+
+| Signal | Weight |
+|--------|--------|
+| Price momentum | 25% |
+| Smart money | 25% |
+| Whale behavior | 20% |
+| Volume acceleration | 15% |
+| Order book (reserved) | 10% |
+| Technical (RSI) | 5% |
+
+## Interpreting confidence scores
+
+The confidence score reflects how much data is available and how consistently the signals agree — not the probability of being correct.
+
+| Score | Interpretation |
+|-------|---------------|
+| 0.0–0.49 | Weak signal, high uncertainty |
+| 0.50–0.69 | Moderate signal, some agreement |
+| 0.70–0.89 | Strong signal, most indicators align |
+| 0.90–1.0 | Very strong signal, near-unanimous |
+
+A high confidence score on a neutral direction just means the engine is confident the market is not moving, not that the market is safe to trade.
+
+## Limitations
+
+- Predictions are directional estimates, not probability forecasts for specific outcomes.
+- Signal quality depends on the amount of historical trade data PolyTerm has accumulated locally. A market with no tracked trades will produce weaker signals than one with months of history.
+- The accuracy history is per-session and resets when PolyTerm restarts; it is not persisted to disk.
+
+<Warning>
+These predictions are not financial advice. They are algorithmic summaries of observable market data. Always conduct your own research before placing any trade.
+</Warning>
+
+<CardGroup cols={2}>
+  <Card title="Whale Tracking" icon="fish" href="/features/whale-tracking">
+    Whale and smart money data feeds directly into predictions.
+  </Card>
+  <Card title="Risk Assessment" icon="shield" href="/features/risk-assessment">
+    Check market risk before acting on a prediction.
+  </Card>
+</CardGroup>

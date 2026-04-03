@@ -1,0 +1,113 @@
+---
+title: "polyterm quicktrade"
+description: "Analyze a trade and get a direct Polymarket link before executing."
+---
+
+## Overview
+
+`polyterm quicktrade` searches for a market, calculates full trade details at the current price, and generates a direct link to the market on Polymarket. It does **not** execute trades — it prepares the analysis so you can review every number before clicking through.
+
+For each trade you get: entry price, share count, gross and net profit (after the 2% fee), ROI, breakeven percentage, expected value, and a direct Polymarket URL.
+
+## Usage
+
+```bash
+polyterm quicktrade [flags]
+```
+
+## Flags
+
+<ParamField path="--market" type="string">
+  Search term for the market (e.g., `"bitcoin"`, `"trump"`). PolyTerm finds the top result and uses its current price. Required in non-interactive mode.
+</ParamField>
+
+<ParamField path="--amount" type="number" default="100">
+  Trade amount in USD.
+</ParamField>
+
+<ParamField path="--side" type="string">
+  Side to buy. Accepted values: `yes`, `no`. Defaults to `yes` in non-interactive mode if not specified.
+</ParamField>
+
+<ParamField path="--open-browser" type="boolean" default="false">
+  Open the Polymarket market page in your default browser immediately after displaying the analysis.
+</ParamField>
+
+<ParamField path="--interactive" type="boolean" default="false">
+  Launch guided prompts: search and select from up to five matching markets, then choose side and amount. Offers a browser-open confirmation at the end.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepted values: `table`, `json`.
+</ParamField>
+
+## Examples
+
+**Prepare a $200 YES trade on a Bitcoin market:**
+
+```bash
+polyterm quicktrade -m "bitcoin" -a 200 -s yes
+```
+
+**Prepare a $50 NO trade and open the market in your browser:**
+
+```bash
+polyterm quicktrade -m "trump" -a 50 -s no -o
+```
+
+**Use interactive mode to search, select, and review before trading:**
+
+```bash
+polyterm quicktrade -i
+```
+
+**Output trade analysis as JSON:**
+
+```bash
+polyterm quicktrade -m "bitcoin" -a 100 -s yes --format json
+```
+
+## Output
+
+In `table` mode, PolyTerm displays:
+
+- **Market info** — YES price, NO price, 24h volume, and liquidity
+- **Trade details** — entry price, share count, payout and gross profit if you win, the 2% taker fee, net profit, ROI, and total loss if you are wrong
+- **Breakeven** — the price at which you neither gain nor lose, accounting for the fee: `price / (0.98 + 0.02 × price)`
+- **Expected value** — EV assuming the market price equals the true probability
+- **Trade link** — direct URL to the market on Polymarket
+
+In `json` mode, the response includes `market`, `trade`, and `url` fields.
+
+```json
+{
+  "success": true,
+  "market": {
+    "id": "...",
+    "slug": "...",
+    "title": "...",
+    "yes_price": 0.65,
+    "no_price": 0.35,
+    "volume": 412890,
+    "liquidity": 58200
+  },
+  "trade": {
+    "amount": 200,
+    "price": 0.65,
+    "side": "yes",
+    "shares": 307.69,
+    "win_payout": 307.69,
+    "gross_profit": 107.69,
+    "fee": 2.15,
+    "net_profit": 105.54,
+    "roi": 52.77,
+    "breakeven": 0.6633,
+    "ev": -3.08
+  },
+  "url": "https://polymarket.com/event/..."
+}
+```
+
+<Note>
+  `polyterm quicktrade` never places a trade. It opens the Polymarket market page where you execute the trade yourself.
+</Note>

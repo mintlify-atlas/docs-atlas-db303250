@@ -1,0 +1,155 @@
+---
+title: "Wallet Tracking"
+description: "Track smart money wallets, view-only portfolio monitoring, and detect wallet clusters."
+keywords: ["wallet tracking", "smart money", "whale wallets", "portfolio", "wallet clusters", "copy trading"]
+---
+
+PolyTerm gives you two wallet tracking modes: monitoring other wallets on Polymarket (smart money, whales, and suspicious accounts) and tracking your own portfolio in a completely safe, view-only mode.
+
+## Tracking market wallets
+
+`polyterm wallets` pulls from PolyTerm's local database of observed wallets, categorized by behavior.
+
+```bash
+# High-volume wallets
+polyterm wallets --type whales
+
+# Wallets with >70% win rate
+polyterm wallets --type smart
+
+# Wallets with high insider risk scores
+polyterm wallets --type suspicious
+
+# All tracked wallets
+polyterm wallets --type all
+
+# Analyze a specific wallet
+polyterm wallets --analyze <wallet_address>
+
+# Add a wallet to your tracking list (triggers alerts on new activity)
+polyterm wallets --track <wallet_address>
+
+# Remove from tracking
+polyterm wallets --untrack <wallet_address>
+
+# JSON output for scripting
+polyterm wallets --format json
+```
+
+### Wallet types
+
+| Type | Description |
+|---|---|
+| `whales` | Wallets sorted by total trading volume |
+| `smart` | Wallets with a win rate above 70% and at least 10 trades |
+| `suspicious` | Wallets with high insider risk scores from pattern analysis |
+
+### Analyzing a specific wallet
+
+`polyterm wallets --analyze <wallet_address>` shows a detailed breakdown of a wallet's history and risk profile:
+
+- First seen date and total trades
+- Total volume and average position size
+- Win rate and tags
+- Risk score (0–100) and risk level (low / medium / high)
+- Risk factors contributing to the score
+
+<Tip>
+Find wallet addresses using `polyterm wallets --type smart`, then analyze promising ones with `--analyze` before deciding to track them.
+</Tip>
+
+### JSON output
+
+All wallet data can be exported as JSON for use in scripts or other tools:
+
+```bash
+polyterm wallets --format json --type smart | jq '.wallets[] | select(.win_rate > 0.8)'
+```
+
+---
+
+## My wallet (view-only)
+
+`polyterm mywallet` lets you monitor your own Polymarket activity by wallet address. It sources data from PolyTerm's local database, which is populated when you run monitoring sessions like `polyterm whales` or `polyterm live-monitor`.
+
+<Warning>
+This is a **VIEW-ONLY** feature. PolyTerm never asks for, stores, or uses private keys. You only provide your public wallet address. There is no custody risk and no attack surface for key theft.
+</Warning>
+
+### Connecting your wallet
+
+```bash
+# Save your wallet address to PolyTerm's config
+polyterm mywallet --connect
+```
+
+You'll be prompted to enter your Ethereum wallet address (starting with `0x`, 42 characters). PolyTerm validates the format before saving.
+
+### Viewing your activity
+
+```bash
+# View open positions
+polyterm mywallet -p
+
+# View recent trade history
+polyterm mywallet -h
+
+# View P&L summary (realized P&L, win rate, open value)
+polyterm mywallet --pnl
+
+# Interactive mode with a menu for all of the above
+polyterm mywallet -i
+
+# View any wallet without saving it
+polyterm mywallet -a 0x123...
+
+# Remove saved wallet
+polyterm mywallet --disconnect
+```
+
+### What each view shows
+
+**Positions (`-p`)** — open positions tracked locally via `polyterm position --add`, including market, side (YES/NO), shares, entry price, and current value.
+
+**History (`-h`)** — recent trades captured during whale monitoring or live-monitor sessions, showing date, market, side, price, size, and notional value.
+
+**P&L summary (`--pnl`)** — realized P&L, win/loss counts, win rate, open positions and value, and wallet-level stats if the address is in the local database.
+
+<Note>
+Position and trade data comes from PolyTerm's local SQLite database (`~/.polyterm/data.db`). Run `polyterm whales` or `polyterm live-monitor` to capture live trade data for any wallet. Use `polyterm position --add` to manually record your own trades.
+</Note>
+
+### Interactive mode
+
+`polyterm mywallet -i` opens a menu-driven interface where you can connect or change wallets, view positions, review history, check P&L, and disconnect — all without memorizing flags.
+
+---
+
+## Wallet clusters
+
+`polyterm clusters` analyzes your locally tracked wallets to find groups that may be controlled by the same entity.
+
+```bash
+# Detect clusters with default scoring (min score: 60/100)
+polyterm clusters
+
+# Raise the threshold for higher-confidence clusters only
+polyterm clusters --min-score 70
+
+# JSON output
+polyterm clusters --format json
+```
+
+### What cluster detection finds
+
+The detector looks for pairs of wallets showing coordinated behavior:
+
+- **Timing correlation** — trades placed within the same narrow time windows
+- **Market overlap** — both wallets consistently active in the same markets
+- **Position size patterns** — similar trade sizes suggesting a shared strategy or capital pool
+
+Each detected cluster is scored from 0–100 and assigned a risk level (low / medium / high). The output table shows both wallet addresses, the score, risk level, and the specific signals that triggered the match.
+
+<Note>
+Cluster data is derived from locally tracked trades. The more data PolyTerm has collected (via `polyterm whales` or `polyterm live-monitor`), the more accurate cluster detection becomes.
+</Note>

@@ -1,0 +1,134 @@
+---
+title: "polyterm whales"
+description: "Detect high-volume whale activity across Polymarket markets."
+---
+
+## Overview
+
+`polyterm whales` identifies markets with significant 24-hour trading volume, surfacing activity that may indicate large-position holders (whales) taking sides. Because the Polymarket API does not expose individual trade sizes directly, the command proxies whale activity through market-level 24-hour volume: any market whose volume meets or exceeds `--min-amount` is included.
+
+The default minimum threshold of $10,000 matches the `min_whale_trade` setting in `~/.polyterm/config.toml`. You can raise or lower it with `--min-amount`.
+
+## Usage
+
+```bash
+polyterm whales [flags]
+```
+
+## Flags
+
+<ParamField path="--min-amount" type="number" default="10000">
+  Minimum 24-hour notional volume (in USD) a market must have to appear in results. Increase this value to surface only the highest-activity markets.
+</ParamField>
+
+<ParamField path="--hours" type="number" default="24">
+  Lookback window in hours. Controls how far back the analytics engine searches when aggregating volume data.
+</ParamField>
+
+<ParamField path="--limit" type="number" default="20">
+  Maximum number of markets to return.
+</ParamField>
+
+<ParamField path="--market" type="string">
+  Filter results to a specific market ID. When set, only activity matching that market ID is shown.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepted values: `table`, `json`.
+</ParamField>
+
+## Examples
+
+**Show top whale markets in the last 24 hours (default):**
+
+```bash
+polyterm whales
+```
+
+**Raise the threshold to $50,000 to see only the heaviest activity:**
+
+```bash
+polyterm whales --min-amount 50000
+```
+
+**Widen the lookback window to 48 hours:**
+
+```bash
+polyterm whales --hours 48
+```
+
+**Limit output to the top 10 markets:**
+
+```bash
+polyterm whales --limit 10
+```
+
+**Filter to a specific market:**
+
+```bash
+polyterm whales --market 0x1234abcd
+```
+
+**Output as JSON:**
+
+```bash
+polyterm whales --format json
+```
+
+**Combine flags — top 5 high-volume markets in the last 12 hours, JSON output:**
+
+```bash
+polyterm whales --hours 12 --min-amount 25000 --limit 5 --format json
+```
+
+## Output
+
+In `table` mode, PolyTerm prints a header with the active threshold and lookback period, followed by a Rich-formatted table and a summary block:
+
+```
+Tracking high-volume markets ≥ $10,000
+Period: Last 24 hours
+Note: Showing markets with significant 24hr volume (individual trades not available from API)
+
+High Volume Markets (Last 24h)
+┌──────────────────────────────────────────────────┬───────┬────────────┬────────────┐
+│ Market                                           │ Trend │ Last Price │  24h Volume│
+├──────────────────────────────────────────────────┼───────┼────────────┼────────────┤
+│ Will BTC exceed $100k before May?                │  YES  │     $0.723 │   $412,890 │
+│ Trump signs executive order on AI this week?     │ MIXED │     $0.551 │   $210,340 │
+│ Chiefs win Super Bowl LX?                        │   NO  │     $0.340 │   $181,200 │
+└──────────────────────────────────────────────────┴───────┴────────────┴────────────┘
+
+Summary:
+  High-volume markets: 3
+  Total 24hr volume: $804,430
+  Average per market: $268,143
+```
+
+The **Trend** column reflects the dominant order direction: `YES` (green), `NO` (red), or `MIXED` (yellow) when both sides are active.
+
+In `json` mode, output is structured as:
+
+```json
+{
+  "success": true,
+  "timestamp": "2026-04-03T14:32:07.123456",
+  "min_amount": 10000,
+  "hours": 24,
+  "count": 3,
+  "total_volume": 804430,
+  "trades": [
+    {
+      "market_id": "0x1234abcd",
+      "market_title": "Will BTC exceed $100k before May?",
+      "outcome": "YES",
+      "price": 0.723,
+      "notional": 412890
+    }
+  ]
+}
+```
+
+<Note>
+  The default `min_whale_trade` threshold is configured in `~/.polyterm/config.toml` under `[whale_tracking]`. Changing `min_whale_trade` there sets a new default for all future runs without needing `--min-amount` every time.
+</Note>

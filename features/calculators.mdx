@@ -1,0 +1,231 @@
+---
+title: "Trading Calculators"
+description: "P&L simulation, Kelly Criterion position sizing, fee calculation, and parlay analysis."
+keywords: ["calculators", "P&L", "Kelly Criterion", "position sizing", "fees", "parlay", "quick trade", "price alerts"]
+---
+
+PolyTerm includes four calculators to help you understand the math behind a trade before placing it. All support interactive mode (`-i`) that walks you through inputs step by step.
+
+## Simulate P&L
+
+```bash
+polyterm simulate -i
+```
+
+The P&L simulator shows you exactly what you stand to win or lose from a position before you commit.
+
+```bash
+# Non-interactive with explicit parameters
+polyterm simulate --price 0.65 --amount 100 --side yes
+```
+
+### What it calculates
+
+Given a price (0.01–0.99), an amount in USD, and a side (YES or NO):
+
+- **Shares** — how many shares your amount buys at the given price
+- **Implied probability** — the market's implied probability for your side
+- **Win scenario** — payout and net profit after Polymarket's 2% fee on winnings
+- **Lose scenario** — full loss of your stake
+- **What-if table** — P&L if you sell before resolution at prices ranging from $0.20 to $0.95
+
+<Note>
+Price inputs must be between 0.01 and 0.99. The simulator validates this on entry to prevent division-by-zero errors from invalid prices.
+</Note>
+
+### Fee handling
+
+The 2% fee applies only to winnings (your profit above your stake), not to the return of your principal. The simulator shows both gross profit and net profit after fees so you can see the exact cost.
+
+---
+
+## Position size calculator
+
+```bash
+polyterm size -i
+```
+
+Uses the Kelly Criterion to calculate how much of your bankroll to put into a trade, given your probability estimate and the market price.
+
+```bash
+# Non-interactive
+polyterm size --bankroll 1000 --probability 0.65 --odds 0.50
+polyterm size --bankroll 1000 --probability 0.65 --odds 0.50 --kelly 0.5
+```
+
+### Inputs
+
+<Steps>
+  <Step title="Bankroll">
+    Your total trading capital in USD.
+  </Step>
+  <Step title="Your estimated probability">
+    What you believe the true probability is (as a decimal like `0.65` or percentage like `65`). This is your edge assessment — the key input the Kelly formula depends on.
+  </Step>
+  <Step title="Market price">
+    The current YES price on Polymarket (as a decimal or percentage).
+  </Step>
+  <Step title="Kelly fraction">
+    How conservative to be. `0.25` (quarter Kelly) is the default and recommended starting point. `0.5` is moderate. `1.0` is full Kelly and the most aggressive.
+  </Step>
+</Steps>
+
+### What it calculates
+
+- **Edge** — the difference between your estimated probability and the market price, plus expected value per dollar risked
+- **Full Kelly amount** — the theoretically optimal bet size
+- **Fractional Kelly amount** — your chosen fraction of the full Kelly
+- **Fixed percentage alternatives** — 1%, 2%, and 5% of bankroll for comparison
+- **Outcome projections** — shares bought, net profit if you win (after 2% fee), and loss if you lose
+
+The calculator uses fee-adjusted net payout ratios internally so the Kelly fraction already accounts for Polymarket's 2% fee on winnings.
+
+<Tip>
+If your probability estimate is lower than the market price, the calculator will flag "No Edge Detected" and recommend passing on the trade. A positive edge is required before Kelly sizing makes sense.
+</Tip>
+
+---
+
+## Fee calculator
+
+```bash
+polyterm fees -i
+```
+
+Breaks down the true cost of a trade, including the platform fee, estimated slippage, and gas.
+
+```bash
+# Non-interactive
+polyterm fees --amount 100 --price 0.65
+polyterm fees --amount 1000 --price 0.50 --market "bitcoin"
+```
+
+### Polymarket fee structure
+
+| Fee type | Rate | Notes |
+|---|---|---|
+| Maker fee | 0% | Limit orders that add liquidity |
+| Taker fee | 2% on winnings | Market orders |
+| Gas (est.) | ~$0.01 | Polygon network |
+
+Fees are charged only on your **profit above your stake**, not on the return of your principal.
+
+### Breakeven calculation
+
+The fee calculator uses the exact breakeven formula that accounts for the 2% fee on winnings:
+
+```
+breakeven_price = price / (0.98 + 0.02 × price)
+```
+
+This is more accurate than the common approximation of `price × 1.02`, which can be up to 1.6 percentage points off at high prices.
+
+### Slippage estimation
+
+If you pass a market name with `--market`, the calculator fetches the live order book and simulates filling your order level by level, showing:
+
+- Best available price
+- Average fill price across all filled levels
+- Slippage percentage
+- Whether the full order can be filled at current liquidity
+
+<Tip>
+For large orders, consider using limit orders (maker) to pay 0% fees and reduce slippage by adding liquidity rather than taking it.
+</Tip>
+
+---
+
+## Parlay calculator
+
+```bash
+polyterm parlay -i
+```
+
+Combines multiple independent markets into a single parlay bet — all legs must resolve in your favor to win.
+
+```bash
+# Non-interactive with comma-separated probabilities
+polyterm parlay --markets "0.65,0.70,0.80" --amount 100
+```
+
+### Building a parlay
+
+In interactive mode, you enter one probability per leg (2–10 legs maximum). After each leg, the running combined probability updates so you can see how quickly it drops as you add markets.
+
+### What it calculates
+
+- **Combined probability** — product of all leg probabilities
+- **Decimal odds** — `1 / combined_probability`
+- **American odds** — standard sportsbook format
+- **Gross payout** — `amount × decimal_odds`
+- **Fee-adjusted profit** — gross profit after 2% Polymarket fee on winnings
+- **Expected value** — `(combined_probability × net_profit) − ((1 − combined_probability) × stake)`
+- **Risk level** — Moderate (≥25%), High (≥10%), Very High (≥5%), Extreme (below 5%)
+
+<Warning>
+Parlays multiply risk with each leg added. A 3-leg parlay of 65%/70%/80% markets has only a ~36% chance of winning. Always check the expected value, not just the potential payout.
+</Warning>
+
+---
+
+## Price alerts
+
+```bash
+polyterm pricealert -i
+```
+
+Set persistent price alerts that fire when a market crosses your target price, in either direction.
+
+```bash
+# Add an alert by searching for a market
+polyterm pricealert --add "bitcoin"
+
+# List all active alerts
+polyterm pricealert --list
+
+# Check all alerts against current prices now
+polyterm pricealert --check
+
+# Remove an alert by ID
+polyterm pricealert --remove 3
+```
+
+Direction (above or below) is determined automatically by comparing your target price to the current price at the time you create the alert. Alerts persist in PolyTerm's local database across sessions.
+
+---
+
+## Quick Trade
+
+```bash
+# Analyze a $200 YES position on the top bitcoin market
+polyterm quicktrade -m "bitcoin" -a 200 -s yes
+
+# Prepare trade and open Polymarket in your browser
+polyterm quicktrade -m "trump" -a 50 -s no -o
+
+# Interactive mode
+polyterm quicktrade -i
+```
+
+Quick Trade searches for a market, fetches the current price, and runs a full trade analysis — all in one command.
+
+### What Quick Trade shows
+
+| Output | Description |
+|---|---|
+| Entry price | Current YES or NO price |
+| Shares | How many shares your amount buys |
+| Gross profit | Payout minus stake if you win |
+| 2% fee | Fee applied to gross profit |
+| Net profit | Profit after fees |
+| ROI | Net profit as a percentage of your stake |
+| Loss | Full stake loss if you're wrong |
+| Breakeven | Minimum price to not lose money, using the exact formula `price / (0.98 + 0.02 × price)` |
+| Expected value | EV assuming market price equals true probability |
+| Polymarket link | Direct URL to execute the trade |
+
+Add `-o` to open the Polymarket URL in your browser immediately after the analysis.
+
+<Note>
+Quick Trade does not execute trades. It prepares the analysis and optionally opens the market page so you can place the order yourself on Polymarket.
+</Note>

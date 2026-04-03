@@ -1,0 +1,93 @@
+---
+title: "polyterm risk"
+description: "Score a market's risk from A (lowest) to F (highest) across six weighted factors."
+---
+
+## Overview
+
+`polyterm risk` evaluates a market against six risk factors and produces a letter grade from **A** (low risk) to **F** (very high risk), along with a numeric score from 0 to 100 where higher means riskier. Each factor carries a weight in the overall score:
+
+| Factor | Weight | What it measures |
+|--------|--------|-----------------|
+| Resolution clarity | 25% | How objective and unambiguous the resolution criteria are |
+| Liquidity | 20% | Total liquidity available in the market |
+| Time risk | 15% | How long until the market resolves (capital lock-up) |
+| Volume quality | 15% | Volume-to-liquidity ratio as a wash trading indicator |
+| Spread | 15% | Bid-ask spread as a trading cost and liquidity proxy |
+| Category risk | 10% | Historical dispute rate for the market's category |
+
+After scoring, PolyTerm surfaces specific warnings (e.g., subjective resolution language detected, volume pattern may indicate wash trading) and recommendations (e.g., use limit orders, review resolution rules).
+
+## Usage
+
+```bash
+polyterm risk [flags]
+```
+
+## Flags
+
+<ParamField path="--market" type="string">
+  Market ID or search term. You can pass a full condition ID (`0x1234...`) or a plain text search term such as `"bitcoin"`. If omitted, PolyTerm prompts you interactively.
+
+  Short form: `-m`
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepts `table` (default) or `json`.
+</ParamField>
+
+## Examples
+
+Score a market by search term:
+
+```bash
+polyterm risk --market "bitcoin"
+```
+
+Score a market by its condition ID:
+
+```bash
+polyterm risk -m 0x1234abcd...
+```
+
+Launch the interactive prompt to search and select a market:
+
+```bash
+polyterm risk
+```
+
+Output the assessment as JSON:
+
+```bash
+polyterm risk --market "trump" --format json
+```
+
+## Output
+
+In table mode, PolyTerm displays:
+
+**Grade panel** — The overall letter grade with a human-readable description:
+
+| Grade | Score range | Description |
+|-------|------------|-------------|
+| A | 0–20 | Low risk — clear resolution, good liquidity |
+| B | 21–35 | Moderate-low risk — generally safe with minor concerns |
+| C | 36–50 | Moderate risk — some concerns, trade with caution |
+| D | 51–70 | High risk — multiple concerns, proceed carefully |
+| F | 71–100 | Very high risk — consider avoiding this market |
+
+**Factor breakdown table** — Each of the six risk factors shown with its raw score (0–100), weight, and a plain-language reason (e.g., "Low liquidity ($4,200)", "Wide spread (8.3%)").
+
+**Warnings** — Any factor that crosses a risk threshold generates a specific warning, such as:
+- "Resolution criteria may be subjective or unclear"
+- "Low liquidity — large orders may cause slippage"
+- "Volume pattern may indicate wash trading"
+- "Category has higher historical dispute rate"
+
+**Recommendations** — Actionable suggestions such as reviewing the resolution rules, using limit orders, or reducing position size.
+
+In `--format json` mode, the response includes the full `assessment` object with `overall_grade`, `overall_score`, `factors` (each with `score`, `weight`, and `reason`), `warnings`, and `recommendations`.
+
+<Note>
+  If you pass a search term that matches multiple markets, PolyTerm lists the results and lets you pick one interactively. Use a condition ID for an exact match.
+</Note>

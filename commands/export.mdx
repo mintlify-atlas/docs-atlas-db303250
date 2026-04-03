@@ -1,0 +1,130 @@
+---
+title: "polyterm export"
+description: "Export a market snapshot to a JSON or CSV file."
+---
+
+## Overview
+
+`polyterm export` fetches the current state of a Polymarket market and writes a structured snapshot to a file (or stdout). The export includes pricing, volume at multiple time horizons, liquidity, spread, best bid/ask, and price changes over the last hour, day, week, and month.
+
+Identify the market with a direct market ID or a search term. When you provide `--output`, data is written to that path. When `--output` is omitted, the export prints to stdout so you can pipe it to other tools.
+
+<Note>
+  Status and progress messages are written to stderr, while the actual data is written to stdout (or the file you specify with `--output`). This means piping works cleanly without mixing log output into your data.
+</Note>
+
+## Usage
+
+```bash
+polyterm export --market <id_or_search_term> [flags]
+```
+
+## Flags
+
+<ParamField path="--market" type="string" required>
+  Market ID or search term. PolyTerm tries a direct ID lookup first, then falls back to a title search. The first search result is used automatically.
+</ParamField>
+
+<ParamField path="--format" type="string" default="json">
+  Output format. Accepted values: `json`, `csv`.
+</ParamField>
+
+<ParamField path="--hours" type="number" default="24">
+  Time window in hours included in the `export_metadata`. Note that the underlying data is a point-in-time snapshot from the Gamma API rather than a time-series; this field documents the intended scope of the export.
+</ParamField>
+
+<ParamField path="--output" type="string">
+  Path to write the output file. When omitted, data is printed to stdout. Accepts relative or absolute paths (e.g., `data.json`, `./exports/market.csv`).
+</ParamField>
+
+## Examples
+
+**Export a market snapshot to a JSON file:**
+
+```bash
+polyterm export --market 0x1234abcd --format json --output data.json
+```
+
+**Export to CSV:**
+
+```bash
+polyterm export --market 0x1234abcd --format csv --output data.csv
+```
+
+**Search by keyword and export to JSON:**
+
+```bash
+polyterm export --market "bitcoin price" --format json --output btc.json
+```
+
+**Print JSON to stdout and pipe to `jq`:**
+
+```bash
+polyterm export --market 0x1234abcd --format json | jq '.market.probability'
+```
+
+**Export with a custom time-window label:**
+
+```bash
+polyterm export --market 0x1234abcd --format json --hours 72 --output snapshot.json
+```
+
+## Output
+
+**JSON format** exports a nested object with two top-level keys:
+
+```json
+{
+  "market": {
+    "id": "0x1234abcd",
+    "question": "Will BTC exceed $100k before May?",
+    "slug": "will-btc-exceed-100k-before-may",
+    "description": "This market resolves YES if...",
+    "end_date": "2026-05-01T00:00:00Z",
+    "active": true,
+    "closed": false,
+    "total_volume": 1820450.0,
+    "volume_24h": 412890.0,
+    "volume_1wk": 980200.0,
+    "volume_1mo": 1540000.0,
+    "liquidity": 95000.0,
+    "yes_price": 0.723,
+    "no_price": 0.277,
+    "probability": 72.3,
+    "spread": 0.004,
+    "best_bid": 0.721,
+    "best_ask": 0.725,
+    "price_changes": {
+      "1h": 0.012,
+      "1d": -0.035,
+      "1wk": 0.08,
+      "1mo": 0.15
+    }
+  },
+  "export_metadata": {
+    "exported_at": 1743690727,
+    "exported_at_iso": "2026-04-03T14:32:07Z",
+    "time_window_hours": 24,
+    "note": "Trade history requires API authentication. This export contains market snapshot data."
+  }
+}
+```
+
+**CSV format** flattens the market data into a single row with the following columns:
+
+```
+id, question, slug, end_date, active, closed, total_volume, volume_24h,
+liquidity, yes_price, no_price, probability, spread,
+price_change_1h, price_change_1d, exported_at
+```
+
+When writing to a file, PolyTerm confirms the path on success:
+
+```
+Exporting data for: Will BTC exceed $100k before May?
+Format: json
+Time window: 24 hours
+
+Data exported to: data.json
+Market data exported successfully
+```

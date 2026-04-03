@@ -1,0 +1,121 @@
+---
+title: "polyterm orderbook"
+description: "Analyze order book depth and liquidity for a Polymarket token."
+---
+
+## Overview
+
+`polyterm orderbook` fetches and displays the full order book for a market outcome token. You can view bid/ask depth, visualize liquidity with an ASCII chart, calculate slippage for large orders, and detect potential iceberg orders.
+
+In `--live` mode, the command connects to the Polymarket CLOB WebSocket and renders a real-time updating order book that reflects every incoming order and trade.
+
+<Note>
+  The positional argument is the **market token ID** — not the market's condition ID or URL slug. You can find the token ID in the CLOB API or by running `polyterm search` and inspecting a market's token list.
+</Note>
+
+## Usage
+
+```bash
+polyterm orderbook <market_id> [flags]
+```
+
+`<market_id>` is a required positional argument — the CLOB token ID for the market outcome you want to analyze.
+
+## Flags
+
+<ParamField path="--depth" type="number" default="20">
+  Number of price levels to display on each side of the book (bids and asks).
+</ParamField>
+
+<ParamField path="--chart" type="boolean">
+  Render an ASCII depth chart alongside the order book table, showing cumulative liquidity on both sides.
+</ParamField>
+
+<ParamField path="--live" type="boolean">
+  Connect to the Polymarket CLOB WebSocket for real-time order book updates. The display refreshes automatically as new messages arrive. Press `Ctrl+C` to stop.
+</ParamField>
+
+<ParamField path="--refresh" type="number" default="1.0">
+  Refresh interval in seconds when running in `--live` mode. Lower values update more frequently; use `0.5` for sub-second visual updates.
+</ParamField>
+
+<ParamField path="--slippage" type="number">
+  Order size in shares for which to calculate price slippage. PolyTerm walks the book and returns the average fill price, slippage amount, and total cost.
+</ParamField>
+
+<ParamField path="--side" type="string" default="buy">
+  Order side for slippage calculation. Accepts `buy` or `sell`.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepts `table` (default) or `json`. In `--live` mode with `json`, a single snapshot is printed and the command exits.
+</ParamField>
+
+## Examples
+
+Analyze the order book for a market token:
+
+```bash
+polyterm orderbook 71321045679252212594626385532706912750332728571942532289631379312455583992501
+```
+
+Show the order book with an ASCII depth chart:
+
+```bash
+polyterm orderbook <token_id> --chart
+```
+
+Calculate slippage for a 10,000-share buy order:
+
+```bash
+polyterm orderbook <token_id> --slippage 10000 --side buy
+```
+
+Start a live real-time order book feed:
+
+```bash
+polyterm orderbook <token_id> --live
+```
+
+Live mode with a 0.5-second refresh rate and 50 levels of depth:
+
+```bash
+polyterm orderbook <token_id> --live --refresh 0.5 --depth 50
+```
+
+Output a static snapshot as JSON:
+
+```bash
+polyterm orderbook <token_id> --format json
+```
+
+## Output
+
+In static (REST) mode, PolyTerm prints an order book analysis panel containing:
+
+- Best bid and ask prices
+- Bid-ask spread
+- Mid price
+- Total bid and ask depth (in shares and notional value)
+- Liquidity imbalance indicator
+- Support and resistance levels
+
+If `--chart` is specified, an ASCII depth chart follows the analysis panel, showing cumulative liquidity curves on both sides of the book.
+
+If `--slippage` is specified, a slippage breakdown is appended:
+
+| Field | Description |
+|-------|-------------|
+| Best price | The top-of-book price before the order |
+| Avg price | Volume-weighted average fill price |
+| Slippage | Price impact in dollars and percentage |
+| Total cost | Total notional cost of the order |
+| Price levels used | Number of book levels consumed to fill the order |
+
+Potential iceberg orders (large resting size spread across multiple nearby prices) are flagged when detected.
+
+In `--live` mode, the display shows a continuously updating table of bid and ask levels with a status bar containing best bid, best ask, spread, mid price, last trade price, and total WebSocket message count.
+
+<Tip>
+  In live mode, PolyTerm waits up to 10 seconds for the WebSocket to deliver initial data. If no data arrives, it exits with an error. Ensure the token ID is a valid active market.
+</Tip>

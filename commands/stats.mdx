@@ -1,0 +1,78 @@
+---
+title: "polyterm stats"
+description: "Technical analysis statistics for a specific Polymarket market."
+---
+
+## Overview
+
+`polyterm stats` displays detailed analytics for a single market: current price, volume, liquidity, time remaining, historical price change, volatility, trend direction, RSI, and momentum. It pulls the market's stored price history from the local database and runs statistical calculations over the requested time window.
+
+## Usage
+
+```bash
+polyterm stats [flags]
+```
+
+## Flags
+
+<ParamField path="--market" type="string">
+  Market ID or search term (e.g., `"bitcoin"`, `"election"`). If omitted, PolyTerm prompts for input. When multiple markets match your search, PolyTerm lists them and lets you select one.
+</ParamField>
+
+<ParamField path="--hours" type="number" default="24">
+  Hours of price history to use for analysis. Increase this value for longer-term trend analysis.
+</ParamField>
+
+<ParamField path="--format" type="string" default="table">
+  Output format. Accepted values: `table`, `json`.
+</ParamField>
+
+## Examples
+
+**Stats for the top bitcoin market over the default 24 hours:**
+
+```bash
+polyterm stats --market "bitcoin"
+```
+
+**Extend the analysis window to 48 hours:**
+
+```bash
+polyterm stats -m "election" --hours 48
+```
+
+**Output as JSON for scripting:**
+
+```bash
+polyterm stats -m "bitcoin" --format json
+```
+
+## Output
+
+Stats are grouped into five sections:
+
+**Current state** — YES price (as a percentage), total volume, liquidity, and days remaining until resolution.
+
+**Price analysis** — price change and percentage change over the requested window, plus the high, low, and range for that period.
+
+**Volatility and trend:**
+
+| Metric | Description |
+| --- | --- |
+| Volatility | Standard deviation of period-over-period returns, expressed as a percentage. Classified as Low (< 2%), Medium (2–5%), or High (> 5%). |
+| Trend | Direction (Up / Down / Sideways) and estimated daily change rate from a linear regression over the price series. |
+
+**Technical indicators:**
+
+| Indicator | Description |
+| --- | --- |
+| RSI (14) | Relative Strength Index using the last 14 data points. Above 70 = Overbought; below 30 = Oversold; otherwise Neutral. |
+| Momentum | Compares the most recent price velocity to the prior period: Accelerating, Decelerating, or Stable. |
+
+**Price history sparkline** — a compact ASCII chart of the price series is shown inline when at least two data points are available.
+
+**Interpretation** — PolyTerm surfaces the most notable signals (e.g., high volatility, RSI extremes, strong trend, approaching resolution) as plain-language notes.
+
+<Note>
+  Stats rely on price snapshots stored in the local PolyTerm database. A market must have been viewed or monitored previously for history to be available. If no history exists, statistical fields default to zero and the sparkline is omitted.
+</Note>

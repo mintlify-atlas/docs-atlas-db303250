@@ -1,0 +1,77 @@
+---
+title: "polyterm simulate"
+description: "Interactive P&L calculator for prediction market trade scenarios."
+---
+
+## Overview
+
+`polyterm simulate` calculates potential profit and loss for a prediction market position before you place a trade. You provide a price, investment amount, and side (YES or NO), and PolyTerm shows win/lose outcomes, ROI, fee impact, and what-if scenarios at different exit prices.
+
+Price is treated as implied probability: a price of `0.65` means the market puts a 65% chance on the event occurring.
+
+## Usage
+
+```bash
+polyterm simulate [flags]
+```
+
+## Flags
+
+<ParamField path="--market" type="string">
+  Market ID or name. Optional — used only for display purposes in the output header.
+</ParamField>
+
+<ParamField path="--price" type="number">
+  Entry price as a decimal between `0.01` and `0.99` (e.g., `0.65` for 65%). If omitted without `--interactive`, PolyTerm prompts for this value.
+</ParamField>
+
+<ParamField path="--amount" type="number">
+  Amount to invest in USD. Must be greater than zero. If omitted without `--interactive`, PolyTerm prompts for this value.
+</ParamField>
+
+<ParamField path="--side" type="string">
+  Position side. Accepted values: `yes`, `no`. If omitted without `--interactive`, PolyTerm prompts for this value.
+</ParamField>
+
+<ParamField path="--interactive" type="boolean" default="false">
+  Launch guided prompts for all inputs, with inline explanations of prediction market mechanics.
+</ParamField>
+
+## Examples
+
+**Simulate a YES position at 65% for $100:**
+
+```bash
+polyterm simulate --price 0.65 --amount 100 --side yes
+```
+
+**Simulate a NO position at a current YES price of 0.40:**
+
+```bash
+polyterm simulate --price 0.40 --amount 250 --side no
+```
+
+**Include a market name in the output header:**
+
+```bash
+polyterm simulate -m "Will BTC exceed $100k?" --price 0.72 --amount 500 --side yes
+```
+
+**Use interactive mode with guided prompts:**
+
+```bash
+polyterm simulate -i
+```
+
+## Output
+
+The simulation output includes four sections:
+
+- **Position summary** — side, entry price, share count, and implied probability
+- **Potential outcomes** — win and lose scenarios with payout, net P&L (after the 2% fee on winnings), and ROI
+- **Breakeven analysis** — entry price, fee amount if you win, and the condition for not losing money
+- **What-if scenarios** — a table of P&L values if you sell early at exit prices of 0.20, 0.40, 0.60, 0.80, 0.90, and 0.95
+
+<Note>
+  Polymarket charges a 2% fee on winnings only, not on your principal. The simulation deducts this fee from the win scenario P&L automatically.
+</Note>
